@@ -47,7 +47,7 @@ export default function AiCreator({ used, limit, plan, configured }: { used: num
       <div className="flex flex-col items-center rounded-card border border-line bg-white p-8 text-center shadow-soft sm:p-12" aria-live="polite">
         <span className="flex size-16 items-center justify-center rounded-full bg-ai-light text-ai"><Loader2 size={30} className="animate-spin" /></span>
         <p className="mt-5 font-heading text-xl font-bold">{steps[step]}</p>
-        <p className="mt-2 max-w-sm text-sm text-ink-2">Comptez 20 à 60 secondes. Ne fermez pas cette page : votre formation s'ouvrira dans l'éditeur.</p>
+        <p className="mt-2 max-w-sm text-sm text-ink-2">Comptez 30 secondes à 2 minutes. Ne fermez pas cette page : votre formation s'ouvrira dans l'éditeur.</p>
       </div>
     );
   }

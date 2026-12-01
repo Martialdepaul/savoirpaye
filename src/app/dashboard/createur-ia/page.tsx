@@ -6,8 +6,8 @@ import { aiConfigured } from "@/lib/ai";
 
 export const metadata = { title: "Créateur IA" };
 export const dynamic = "force-dynamic";
-// La génération d'une formation complète peut prendre jusqu'à une minute
-export const maxDuration = 60;
+// La génération d'une formation complète peut prendre jusqu'à deux minutes (voir BUDGET_MS de lib/ai.ts)
+export const maxDuration = 120;
 
 const features = [
   { icon: ListChecks, title: "Plan de cours", text: "Modules et leçons proposés à partir de votre sujet et de votre public." },
@@ -24,7 +24,7 @@ export default async function CreateurIaPage() {
           <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-ai-light text-ai"><Sparkles size={22} /></span>
           <div className="min-w-0">
             <h1 className="font-heading text-2xl font-extrabold sm:text-3xl">Créateur IA</h1>
-            <p className="mt-1 text-ink-2">Donnez un sujet : l'IA prépare le plan, les leçons et la page de vente de votre formation en moins d'une minute.</p>
+            <p className="mt-1 text-ink-2">Donnez un sujet : l'IA prépare le plan, les leçons et la page de vente de votre formation en une à deux minutes.</p>
           </div>
         </header>
         <AiCreator used={quota?.used ?? 0} limit={quota?.limit ?? 0} plan={quota?.plan ?? "Starter"} configured={aiConfigured() && !!quota} />
