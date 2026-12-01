@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Banknote, LayoutDashboard, Package, ShoppingBag, Users } from "lucide-react";
+import { ArrowLeft, Banknote, History, LayoutDashboard, Package, ShoppingBag, Users } from "lucide-react";
 
 const items = [
   { label: "Vue d'ensemble", href: "/admin", icon: LayoutDashboard },
@@ -10,6 +10,7 @@ const items = [
   { label: "Produits", href: "/admin/produits", icon: Package },
   { label: "Commandes", href: "/admin/commandes", icon: ShoppingBag },
   { label: "Retraits", href: "/admin/retraits", icon: Banknote },
+  { label: "Journal", href: "/admin/journal", icon: History },
 ];
 
 export default function AdminNav({ pendingWithdrawals }: { pendingWithdrawals: number }) {

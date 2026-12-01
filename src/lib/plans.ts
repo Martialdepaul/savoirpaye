@@ -9,6 +9,10 @@ export const commissionRates: Record<PlanName, number> = { Starter: 0.08, Pro: 0
 export const onlineLimits: Record<PlanName, number | null> = { Starter: 1, Pro: null, Business: null };
 
 export const planOf = (p?: string | null): PlanName => (p === "Pro" || p === "Business" ? p : "Starter");
+/** Offre réellement active : un abonnement arrivé à échéance redevient Starter */
+export const effectivePlan = (plan?: string | null, until?: Date | string | null): PlanName =>
+  until && new Date(until).getTime() < Date.now() ? "Starter" : planOf(plan);
+
 export const commissionOf = (plan?: string | null) => commissionRates[planOf(plan)];
 
 /** Délai avant qu'une vente encaissée devienne retirable */

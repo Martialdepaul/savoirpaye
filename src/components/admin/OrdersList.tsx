@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Check, Loader2, Mail, X } from "lucide-react";
 import type { AdminOrder } from "@/lib/admin-data";
+import { adminOrderAction } from "@/app/actions/admin";
+import { useToast } from "@/components/ui/Toast";
 import { fcfa } from "@/lib/dashboard-data";
 import Pagination, { usePagination } from "@/components/ui/Pagination";
 import { Badge, EmptyRow, ListToolbar, matches, shortDate, statusTone } from "./ui";
@@ -9,8 +13,26 @@ import { Badge, EmptyRow, ListToolbar, matches, shortDate, statusTone } from "./
 const STATUSES = ["Payé", "En attente", "Annulé"];
 
 export default function OrdersList({ rows }: { rows: AdminOrder[] }) {
+  const router = useRouter();
+  const [toast, notify] = useToast();
+  const [busy, setBusy] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+
+  const act = async (r: AdminOrder, action: "pay" | "cancel" | "resend") => {
+    const ask = {
+      pay: `Valider ${r.ref} comme payée ? ${r.buyerName} recevra son accès par e-mail. À faire seulement si le paiement est prouvé.`,
+      cancel: `Annuler ${r.ref} ? Le client n'aura pas accès au produit.`,
+      resend: `Renvoyer l'e-mail de ${r.ref} à ${r.buyerEmail} ?`,
+    }[action];
+    if (!window.confirm(ask)) return;
+    setBusy(r.id + action);
+    const res = await adminOrderAction(r.id, action);
+    setBusy(null);
+    notify(res.ok ? { pay: "Commande validée", cancel: "Commande annulée", resend: "E-mail renvoyé" }[action] : res.error);
+    if (res.ok) router.refresh();
+  };
+  const btn = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-btn border border-line bg-white px-3 text-sm font-semibold hover:bg-page disabled:opacity-60";
   const list = rows.filter((r) => (filter === "all" || r.status === filter) && matches(query, r.ref, r.product, r.shopName, r.buyerName, r.buyerEmail, r.buyerPhone));
   const pg = usePagination(list, 20, `${query}|${filter}`);
 
@@ -47,11 +69,23 @@ export default function OrdersList({ rows }: { rows: AdminOrder[] }) {
                   <span className="block text-xs text-ink-2">{shortDate(r.createdAt)}</span>
                 </div>
               </div>
+              {r.status !== "Annulé" && (
+                <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
+                  {r.status === "En attente" && (
+                    <>
+                      <button onClick={() => act(r, "pay")} disabled={!!busy} className={`${btn} text-primary`}>{busy === r.id + "pay" ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Valider le paiement</button>
+                      <button onClick={() => act(r, "cancel")} disabled={!!busy} className={`${btn} text-danger`}>{busy === r.id + "cancel" ? <Loader2 size={15} className="animate-spin" /> : <X size={15} />} Annuler</button>
+                    </>
+                  )}
+                  <button onClick={() => act(r, "resend")} disabled={!!busy} className={btn}>{busy === r.id + "resend" ? <Loader2 size={15} className="animate-spin" /> : <Mail size={15} />} Renvoyer l'e-mail</button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
       )}
       <Pagination page={pg.page} pageCount={pg.pageCount} total={pg.total} from={pg.from} to={pg.to} onChange={pg.setPage} label="commandes" />
+      {toast}
     </div>
   );
 }

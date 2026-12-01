@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { orders, product, shop } from "@/lib/db/schema";
 import { getSession } from "@/lib/account";
 import { isLink, productStatuses, productTypes, productUrl, type CatalogFile, type CatalogModule, type ProductStatus, type ProductType } from "@/lib/catalog";
-import { onlineLimits, planOf } from "@/lib/plans";
+import { effectivePlan, onlineLimits } from "@/lib/plans";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -112,11 +112,12 @@ export async function saveProduct(input: ProductInput, id?: string): Promise<Res
   const [taken] = await db.select({ id: product.id }).from(product).where(id ? and(eq(product.slug, data.slug), ne(product.id, id)) : eq(product.slug, data.slug)).limit(1);
   if (taken) return { ok: false, error: "Cette adresse de page est déjà utilisée. Choisissez-en une autre." };
 
-  const limit = onlineLimits[planOf(s.plan)];
+  const plan = effectivePlan(s.plan, s.planUntil);
+  const limit = onlineLimits[plan];
   if (data.status === "En ligne" && limit !== null) {
     const [{ n }] = await db.select({ n: count() }).from(product)
       .where(id ? and(eq(product.shopId, s.id), eq(product.status, "En ligne"), ne(product.id, id)) : and(eq(product.shopId, s.id), eq(product.status, "En ligne")));
-    if (n >= limit) return { ok: false, error: `Le plan ${planOf(s.plan)} permet ${limit} produit en ligne à la fois. Archivez l'autre produit ou passez au plan Pro.` };
+    if (n >= limit) return { ok: false, error: `Le plan ${plan} permet ${limit} produit en ligne à la fois. Archivez l'autre produit ou passez au plan Pro.` };
   }
 
   const values = { ...data, coaching: data.coaching };

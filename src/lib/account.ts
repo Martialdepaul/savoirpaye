@@ -5,6 +5,7 @@ import { auth } from "./auth";
 import { db } from "./db";
 import { shop, type Payout } from "./db/schema";
 import { isAdminEmail } from "./admin";
+import { effectivePlan } from "./plans";
 
 export type AccountUser = {
   id: string;
@@ -22,6 +23,8 @@ export type AccountShop = {
   description: string;
   category: string;
   plan: string;
+  /** Fin de l'abonnement payant (ISO), ou null */
+  planUntil: string | null;
   payouts: Payout[];
   autoWithdraw: boolean;
 };
@@ -36,7 +39,7 @@ export async function getSession() {
 export async function getShopByUser(userId: string): Promise<AccountShop | null> {
   const [s] = await db.select().from(shop).where(eq(shop.userId, userId)).limit(1);
   if (!s) return null;
-  return { id: s.id, name: s.name, slug: s.slug, description: s.description, category: s.category, plan: s.plan, payouts: s.payouts, autoWithdraw: s.autoWithdraw };
+  return { id: s.id, name: s.name, slug: s.slug, description: s.description, category: s.category, plan: effectivePlan(s.plan, s.planUntil), planUntil: s.planUntil && effectivePlan(s.plan, s.planUntil) !== "Starter" ? s.planUntil.toISOString() : null, payouts: s.payouts, autoWithdraw: s.autoWithdraw };
 }
 
 /** Compte complet de l'utilisateur connecté, ou null sans session valide */

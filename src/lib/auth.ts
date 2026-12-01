@@ -1,6 +1,8 @@
 // Configuration serveur de l'authentification (Better Auth) : e-mail + mot de passe, Google,
 // vérification d'adresse, mot de passe oublié et e-mails automatiques.
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
+import { eq } from "drizzle-orm";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "./db";
@@ -73,6 +75,15 @@ export const auth = betterAuth({
   },
 
   databaseHooks: {
+    // Compte suspendu depuis l'administration : aucune nouvelle session
+    session: {
+      create: {
+        before: async (session) => {
+          const [u] = await db.select({ banned: schema.user.banned }).from(schema.user).where(eq(schema.user.id, session.userId)).limit(1);
+          if (u?.banned) throw new APIError("FORBIDDEN", { message: "Ce compte a été suspendu. Contactez le support Savoirpay.", code: "ACCOUNT_SUSPENDED" });
+        },
+      },
+    },
     user: {
       create: {
         after: async (user) => {

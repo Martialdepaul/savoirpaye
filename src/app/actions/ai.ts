@@ -7,7 +7,7 @@ import { aiGeneration, shop } from "@/lib/db/schema";
 import { getSession } from "@/lib/account";
 import { askJSON } from "@/lib/ai";
 import { slugify, type CatalogModule } from "@/lib/catalog";
-import { aiMonthlyLimits, planOf } from "@/lib/plans";
+import { aiMonthlyLimits, effectivePlan } from "@/lib/plans";
 import { saveProduct } from "./products";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -25,9 +25,9 @@ const monthStart = () => { const d = new Date(); return new Date(d.getFullYear()
 async function context() {
   const session = await getSession();
   if (!session) return null;
-  const [s] = await db.select({ plan: shop.plan }).from(shop).where(eq(shop.userId, session.user.id)).limit(1);
+  const [s] = await db.select({ plan: shop.plan, planUntil: shop.planUntil }).from(shop).where(eq(shop.userId, session.user.id)).limit(1);
   if (!s) return null;
-  const plan = planOf(s.plan);
+  const plan = effectivePlan(s.plan, s.planUntil);
   const [{ n }] = await db.select({ n: count() }).from(aiGeneration).where(and(eq(aiGeneration.userId, session.user.id), gte(aiGeneration.createdAt, monthStart())));
   return { userId: session.user.id, plan, used: n, limit: aiMonthlyLimits[plan] };
 }

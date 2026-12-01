@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { adminOverview } from "@/lib/admin-data";
+import { adminExpiring, adminOverview } from "@/lib/admin-data";
 import { fcfa } from "@/lib/dashboard-data";
 
 export const metadata = { title: "Vue d'ensemble" };
 
 export default async function AdminHome() {
-  const s = await adminOverview();
+  const [s, expiring] = await Promise.all([adminOverview(), adminExpiring(7)]);
   const cards = [
     { label: "Utilisateurs", value: s.users.toLocaleString("fr-FR"), hint: `+${s.users7} ces 7 derniers jours`, href: "/admin/vendeurs" },
     { label: "Boutiques", value: s.shops.toLocaleString("fr-FR"), hint: `${s.pro} Pro · ${s.business} Business`, href: "/admin/vendeurs" },
+    { label: "Abonnements à renouveler", value: s.expiring.toLocaleString("fr-FR"), hint: "Échéance dans les 7 prochains jours", href: "/admin/vendeurs", alert: s.expiring > 0 },
     { label: "Produits en ligne", value: s.online.toLocaleString("fr-FR"), hint: "Visibles par le public", href: "/admin/produits" },
     { label: "Commandes", value: s.orders.toLocaleString("fr-FR"), hint: `${s.paidOrders} payées · ${s.ordersPending} en attente`, href: "/admin/commandes" },
     { label: "Ventes payées", value: fcfa(s.revenue), hint: `${fcfa(s.revenueMonth)} ce mois-ci`, href: "/admin/commandes" },
@@ -35,6 +36,23 @@ export default async function AdminHome() {
           </li>
         ))}
       </ul>
+      {expiring.length > 0 && (
+        <section className="rounded-card border border-gold bg-white p-4 shadow-soft sm:p-5">
+          <h2 className="font-heading text-lg font-bold">À relancer : abonnements qui se terminent</h2>
+          <p className="text-sm text-ink-2">Sans renouvellement, ces boutiques repasseront automatiquement en Starter.</p>
+          <ul className="mt-3 divide-y divide-line">
+            {expiring.map((e) => (
+              <li key={e.email} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <span className="font-semibold">{e.shopName}</span> <span className="text-sm text-ink-2">· {e.plan}</span>
+                  <span className="block break-all text-sm text-ink-2">{e.email}{e.phone ? ` · ${e.phone}` : ""}</span>
+                </div>
+                <span className="num text-sm font-bold text-gold-ink">fin le {e.planUntil!.toLocaleDateString("fr-FR")}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

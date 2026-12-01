@@ -110,3 +110,17 @@ export async function getPurchases(email: string) {
       purchasedAt: (paid.find((o) => o.productId === r.p.id)!.paidAt ?? paid.find((o) => o.productId === r.p.id)!.createdAt).toISOString(),
     }));
 }
+
+/** Commande avec son vendeur et les informations utilisées dans les e-mails */
+export async function orderInfo(orderId: string) {
+  const [r] = await db
+    .select({ o: orders, sellerName: user.name, sellerPhone: user.phone, ownerId: shop.userId, shopSlug: shop.slug })
+    .from(orders).innerJoin(shop, eq(orders.shopId, shop.id)).innerJoin(user, eq(shop.userId, user.id))
+    .where(eq(orders.id, orderId)).limit(1);
+  if (!r) return null;
+  const o = r.o;
+  return {
+    row: o, ownerId: r.ownerId, shopSlug: r.shopSlug,
+    info: { ref: orderRef(o.number), buyerName: o.buyerName, buyerEmail: o.buyerEmail, buyerPhone: o.buyerPhone, product: o.productName, productType: o.productType, amount: o.amount, method: o.method, sellerName: r.sellerName, sellerPhone: r.sellerPhone },
+  };
+}

@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { orders, product, shop, user, withdrawal } from "@/lib/db/schema";
 import { getSession } from "@/lib/account";
-import { getShopData, orderRef } from "@/lib/store";
+import { getShopData, orderInfo, orderRef } from "@/lib/store";
 import { newOrderEmail, orderPaidEmail, orderReceivedEmail, sendEmail } from "@/lib/email";
 import { paymentMethods, withdrawalFees } from "@/lib/mock-data";
 import { MIN_WITHDRAWAL } from "@/lib/plans";
@@ -15,19 +15,6 @@ import { walletFrom } from "@/lib/wallet-data";
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const txt = (s: unknown, max: number) => (typeof s === "string" ? s.trim().replace(/\s+/g, " ").slice(0, max) : "");
 const METHODS = new Set(paymentMethods.map((m) => m.name));
-
-async function orderInfo(orderId: string) {
-  const [r] = await db
-    .select({ o: orders, sellerName: user.name, sellerPhone: user.phone, ownerId: shop.userId, shopSlug: shop.slug })
-    .from(orders).innerJoin(shop, eq(orders.shopId, shop.id)).innerJoin(user, eq(shop.userId, user.id))
-    .where(eq(orders.id, orderId)).limit(1);
-  if (!r) return null;
-  const o = r.o;
-  return {
-    row: o, ownerId: r.ownerId, shopSlug: r.shopSlug,
-    info: { ref: orderRef(o.number), buyerName: o.buyerName, buyerEmail: o.buyerEmail, buyerPhone: o.buyerPhone, product: o.productName, productType: o.productType, amount: o.amount, method: o.method, sellerName: r.sellerName, sellerPhone: r.sellerPhone },
-  };
-}
 
 /** Page de paiement : enregistre la commande (gratuite = accès immédiat) */
 export async function createOrder(input: { productSlug: string; name: string; email: string; phone: string; method: string }): Promise<Result<{ ref: string; paid: boolean }>> {

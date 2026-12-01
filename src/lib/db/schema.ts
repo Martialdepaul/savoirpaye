@@ -11,6 +11,9 @@ export const user = pgTable("user", {
   image: text("image"),
   phone: text("phone"),
   country: text("country"),
+  /** Compte suspendu par l'équipe : connexion impossible */
+  banned: boolean("banned").notNull().default(false),
+  banReason: text("ban_reason"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
 });
@@ -62,6 +65,8 @@ export const shop = pgTable("shop", {
   category: text("category").notNull().default(""),
   goal: text("goal").notNull().default(""),
   plan: text("plan").notNull().default("Starter"),
+  /** Fin de l'abonnement Pro ou Business (null = sans échéance) ; après cette date, l'offre redevient Starter */
+  planUntil: timestamp("plan_until"),
   payouts: jsonb("payouts").$type<Payout[]>().notNull().default([]),
   autoWithdraw: boolean("auto_withdraw").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -169,4 +174,17 @@ export const aiGeneration = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (t) => [index("ai_generation_user_id_idx").on(t.userId)],
+);
+
+/** Journal des actions de l'équipe dans l'espace d'administration */
+export const adminLog = pgTable(
+  "admin_log",
+  {
+    id: text("id").primaryKey(),
+    adminEmail: text("admin_email").notNull(),
+    action: text("action").notNull(),
+    target: text("target").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("admin_log_created_at_idx").on(t.createdAt)],
 );

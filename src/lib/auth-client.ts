@@ -26,6 +26,8 @@ export function authErrorMessage(error: { code?: string; message?: string; statu
   switch (error?.code) {
     case "INVALID_EMAIL_OR_PASSWORD":
       return "E-mail ou mot de passe incorrect.";
+    case "ACCOUNT_SUSPENDED":
+      return "Ce compte a été suspendu. Contactez le support Savoirpay.";
     case "USER_ALREADY_EXISTS":
     case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
       return "Un compte existe déjà avec cette adresse e-mail. Connectez-vous ou réinitialisez votre mot de passe.";
