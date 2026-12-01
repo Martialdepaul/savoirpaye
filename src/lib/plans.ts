@@ -15,3 +15,6 @@ export const commissionOf = (plan?: string | null) => commissionRates[planOf(pla
 export const VALIDATION_HOURS = 48;
 /** Montant minimum d'un retrait */
 export const MIN_WITHDRAWAL = 5000;
+
+/** Formations générées par le Créateur IA chaque mois */
+export const aiMonthlyLimits: Record<PlanName, number> = { Starter: 3, Pro: 30, Business: 100 };

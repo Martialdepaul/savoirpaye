@@ -158,3 +158,15 @@ export const verification = pgTable(
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)],
 );
+
+/** Générations du Créateur IA (quota mensuel par offre) */
+export const aiGeneration = pgTable(
+  "ai_generation",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    topic: text("topic").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("ai_generation_user_id_idx").on(t.userId)],
+);

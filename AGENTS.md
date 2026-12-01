@@ -19,7 +19,7 @@ Plateforme de vente de formations et produits numériques pour l'Afrique francop
   - `boutique/[vendeur]/` : boutique publique du vendeur (produits en ligne)
   - `checkout/` : commande (`/checkout?produit=<slug>`)
   - `cgu/`, `confidentialite/`, `mentions-legales/` : pages légales (les `[crochets]` sont à compléter)
-  - `dashboard/` : espace vendeur (accueil, produits, `produits/nouveau`, `produits/[id]/modifier`, commandes, clients, statistiques, portefeuille, paramètres, notifications, aide ; créateur IA = page « bientôt disponible ») et espace acheteur « Mes achats » (`mes-formations/`, `mes-formations/[slug]` = lecteur de formation ou téléchargements)
+  - `dashboard/` : espace vendeur (accueil, produits, `produits/nouveau`, `produits/[id]/modifier`, commandes, clients, statistiques, portefeuille, paramètres, notifications, aide ; créateur IA) et espace acheteur « Mes achats » (`mes-formations/`, `mes-formations/[slug]` = lecteur de formation ou téléchargements)
 - `src/lib/site-config.ts` : nom, URL (`NEXT_PUBLIC_SITE_URL`), e-mails, téléphones, villes et informations légales de la société (valeurs `[entre crochets]` à compléter) ; à utiliser au lieu d'écrire une adresse ou un numéro en dur
 - `src/lib/catalog.ts` : types et fonctions des produits (`CatalogProduct`, `productUrl`, `checkoutUrl`, `includesOf`, `slugify`), sans données
 - `src/lib/store.ts` (serveur) : lecture des produits, commandes et retraits ; `publicView()` retire liens vidéo, textes et fichiers payants avant tout affichage public
@@ -48,6 +48,7 @@ Aucune donnée de démonstration dans le parcours : tout ce qui s'affiche vient 
 - Notifications : déduites des commandes et retraits (`useNotifications.ts`), état « lu » mémorisé dans le navigateur.
 - Site public : `AccountLink` (et l'en-tête de l'accueil) affichent « Mon tableau de bord » quand l'utilisateur est connecté ; `/connexion` et `/inscription` redirigent un utilisateur déjà connecté.
 - Contact : `ContactForm` appelle `sendContactMessage` (`src/app/actions/contact.ts`), qui envoie le message à `CONTACT_EMAIL` (sinon `GMAIL_USER`) avec l'expéditeur en `replyTo` ; champ caché `website` anti-robots.
+- Créateur IA : `src/lib/ai.ts` appelle une IA gratuite compatible OpenAI (Mistral, sinon Gemini, sinon Groq selon la clé présente) ; `src/app/actions/ai.ts` (`generateCourse`) génère plan, leçons texte et page de vente puis enregistre une formation en brouillon via `saveProduct` ; quota mensuel par offre (`aiMonthlyLimits` de `plans.ts`, table `ai_generation`).
 - SEO : `src/app/sitemap.ts` (pages fixes, articles, produits en ligne et boutiques, régénéré toutes les heures) et `src/app/robots.ts` ; erreurs serveur : `src/app/error.tsx`.
 - Variables d'environnement : voir `.env.example` (valeurs réelles dans `.env.local`, jamais versionné, et dans les réglages Vercel).
 
