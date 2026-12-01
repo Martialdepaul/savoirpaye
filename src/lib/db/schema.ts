@@ -120,6 +120,12 @@ export const orders = pgTable(
     status: text("status").notNull().default("En attente"),
     offPlatform: boolean("off_platform").notNull().default(false),
     commission: integer("commission").notNull().default(0),
+    /** Montant déjà reçu et confirmé par le vendeur (paiements partiels cumulés) */
+    received: integer("received").notNull().default(0),
+    /** Paiement déclaré par l'acheteur : ID de transaction Mobile Money et montant envoyé */
+    paymentRef: text("payment_ref"),
+    declaredAmount: integer("declared_amount"),
+    declaredAt: timestamp("declared_at"),
     paidAt: timestamp("paid_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },

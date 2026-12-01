@@ -46,6 +46,12 @@ export interface Order {
   commission: number;
   date: Date;
   paidAt: Date | null;
+  /** Montant déjà reçu (paiements partiels) */
+  received: number;
+  /** Paiement déclaré par l'acheteur (ID de transaction et montant envoyé) */
+  paymentRef: string | null;
+  declaredAmount: number | null;
+  declaredAt: string | null;
 }
 
 export const isPaid = (o: Order) => o.status === "Payé";

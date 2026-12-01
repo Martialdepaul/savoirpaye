@@ -113,18 +113,64 @@ const money = (n: number) => `${Math.round(n).toString().replace(/\B(?=(\d{3})+(
 type OrderInfo = { ref: string; buyerName: string; buyerEmail: string; buyerPhone: string; product: string; productType: string; amount: number; method: string; sellerName: string; sellerPhone?: string | null };
 
 /** Acheteur : commande enregistrée, paiement à finaliser avec le vendeur */
-export const orderReceivedEmail = (o: OrderInfo) => ({
+/** Page de suivi de la commande (lien secret : l'id de commande est aléatoire) */
+export const orderUrl = (orderId: string) => `${base()}/commande/${orderId}`;
+
+export const orderReceivedEmail = (o: OrderInfo, payTo?: { method: string; number: string; shopName: string } | null, orderId?: string) => ({
   subject: `Commande ${o.ref} enregistrée · ${o.product}`,
   html: layout({
     title: "Votre commande est enregistrée",
     intro: [
       `Bonjour ${firstName(o.buyerName)},`,
       `Merci pour votre commande de <strong>${esc(o.product)}</strong> (${money(o.amount)}, référence <strong>${o.ref}</strong>).`,
-      `${esc(o.sellerName)} va vous contacter${o.sellerPhone ? ` sur WhatsApp (${esc(o.sellerPhone)})` : ""} pour finaliser le paiement par ${esc(o.method)}. Dès que le paiement est confirmé, vous recevez votre accès par e-mail.`,
+      payTo
+        ? `<strong>Pour payer :</strong> envoyez exactement <strong>${money(o.amount)}</strong> par ${esc(payTo.method)} au <strong>${esc(payTo.number)}</strong> (${esc(payTo.shopName)}), en indiquant <strong>${o.ref}</strong> en motif si possible. Saisissez ensuite l'ID de la transaction reçu par SMS sur la page de votre commande.`
+        : `${esc(o.sellerName)} va vous contacter${o.sellerPhone ? ` sur WhatsApp (${esc(o.sellerPhone)})` : ""} pour finaliser le paiement par ${esc(o.method)}.`,
+      "Dès que le vendeur a vérifié la réception du montant complet, vous recevez votre accès par e-mail.",
     ],
-    outro: ["Gardez cette référence : elle vous sera demandée en cas de question."],
+    cta: orderId ? { label: payTo ? "J'ai payé : saisir la transaction" : "Suivre ma commande", url: orderUrl(orderId) } : undefined,
+    outro: ["Gardez cette référence et le SMS de confirmation de votre paiement : ils vous seront demandés en cas de question."],
   }),
-  text: `Bonjour ${o.buyerName},\n\nVotre commande ${o.ref} (${o.product}, ${money(o.amount)}) est enregistrée. ${o.sellerName} vous contacte pour finaliser le paiement par ${o.method}. Vous recevrez votre accès par e-mail dès la confirmation.`,
+  text: payTo
+    ? `Bonjour ${o.buyerName},\n\nVotre commande ${o.ref} (${o.product}) est enregistrée. Envoyez exactement ${money(o.amount)} par ${payTo.method} au ${payTo.number} (${payTo.shopName}), motif ${o.ref}. Vous recevrez votre accès dès la vérification du paiement.`
+    : `Bonjour ${o.buyerName},\n\nVotre commande ${o.ref} (${o.product}, ${money(o.amount)}) est enregistrée. ${o.sellerName} vous contacte pour finaliser le paiement par ${o.method}. Vous recevrez votre accès par e-mail dès la confirmation.`,
+});
+
+/** Vendeur : l'acheteur dit avoir payé ; à vérifier sur le relevé Mobile Money avant de valider */
+export const paymentDeclaredEmail = (o: OrderInfo, d: { reference: string; amount: number; remaining: number }) => {
+  const url = `${base()}/dashboard/commandes`;
+  const short = d.amount < d.remaining;
+  return {
+    subject: `Paiement déclaré pour ${o.ref} · à vérifier`,
+    html: layout({
+      title: "Un client indique avoir payé",
+      intro: [
+        `<strong>${esc(o.buyerName)}</strong> indique avoir envoyé <strong>${money(d.amount)}</strong> par ${esc(o.method)} pour <strong>${esc(o.product)}</strong> (${o.ref}).`,
+        `ID de transaction indiqué : <strong>${esc(d.reference)}</strong>`,
+        short
+          ? `<strong style="color:#b42318">Attention : ce montant est inférieur au reste à payer (${money(d.remaining)}).</strong>`
+          : `Reste à payer sur cette commande : ${money(d.remaining)}.`,
+        "Vérifiez dans votre application Wave ou Orange Money que vous avez bien reçu ce montant avec cet ID, puis enregistrez le montant reçu dans la commande. L'accès n'est envoyé que lorsque le montant complet est reçu.",
+      ],
+      cta: { label: "Vérifier la commande", url },
+    }),
+    text: `${o.buyerName} indique avoir envoyé ${money(d.amount)} (ID ${d.reference}) pour ${o.ref}. Reste à payer : ${money(d.remaining)}. Vérifiez votre relevé avant de valider : ${url}`,
+  };
+};
+
+/** Acheteur : paiement partiel reçu, reste à payer avant l'accès */
+export const partialPaymentEmail = (o: OrderInfo, p: { received: number; remaining: number }, orderId: string) => ({
+  subject: `Paiement incomplet pour ${o.ref} · reste ${money(p.remaining)}`,
+  html: layout({
+    title: "Il manque une partie du paiement",
+    intro: [
+      `Bonjour ${firstName(o.buyerName)},`,
+      `${esc(o.sellerName)} a bien reçu <strong>${money(p.received)}</strong> sur les <strong>${money(o.amount)}</strong> de votre commande <strong>${esc(o.product)}</strong> (${o.ref}).`,
+      `Pour recevoir votre accès, envoyez les <strong>${money(p.remaining)}</strong> restants par ${esc(o.method)}, puis indiquez l'ID de la nouvelle transaction sur la page de votre commande.`,
+    ],
+    cta: { label: "Compléter mon paiement", url: orderUrl(orderId) },
+  }),
+  text: `Bonjour ${o.buyerName},\n\n${money(p.received)} reçus sur ${money(o.amount)} pour ${o.ref}. Il reste ${money(p.remaining)} à payer pour recevoir votre accès.`,
 });
 
 /** Acheteur : paiement confirmé, accès au produit */

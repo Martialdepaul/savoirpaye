@@ -150,14 +150,14 @@ export async function adminOrderAction(orderId: string, action: "pay" | "cancel"
   if (!o) return { ok: false, error: "Commande introuvable." };
   if (action === "pay") {
     if (o.row.status !== "En attente") return { ok: false, error: "Seule une commande en attente peut être validée." };
-    await db.update(orders).set({ status: "Payé", offPlatform: true, paidAt: new Date() }).where(eq(orders.id, orderId));
+    await db.update(orders).set({ status: "Payé", offPlatform: true, paidAt: new Date(), received: o.row.amount }).where(eq(orders.id, orderId));
     await sendEmail({ to: o.row.buyerEmail, ...orderPaidEmail(o.info) });
   } else if (action === "cancel") {
     if (o.row.status !== "En attente") return { ok: false, error: "Seule une commande en attente peut être annulée." };
     await db.update(orders).set({ status: "Annulé" }).where(eq(orders.id, orderId));
   } else if (action === "resend") {
     if (o.row.status === "Annulé") return { ok: false, error: "Cette commande est annulée." };
-    await sendEmail({ to: o.row.buyerEmail, ...(o.row.status === "Payé" ? orderPaidEmail(o.info) : orderReceivedEmail(o.info)) });
+    await sendEmail({ to: o.row.buyerEmail, ...(o.row.status === "Payé" ? orderPaidEmail(o.info) : orderReceivedEmail(o.info, null, o.row.id)) });
   } else return { ok: false, error: "Action inconnue." };
   await log(admin.user.email, { pay: "Commande validée (payée)", cancel: "Commande annulée", resend: "E-mail de commande renvoyé" }[action], `${o.info.ref} · ${o.info.product}`);
   done();

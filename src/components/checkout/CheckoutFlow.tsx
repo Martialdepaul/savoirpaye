@@ -9,6 +9,7 @@ import { Success } from "./Result";
 import { productUrl, type CatalogProduct } from "../../lib/catalog";
 import { useSession } from "../../lib/auth-client";
 import { createOrder } from "../../app/actions/orders";
+import type { PayTo } from "../../lib/store";
 
 export default function CheckoutFlow({ product }: { product: CatalogProduct }) {
   const { data } = useSession();
@@ -16,7 +17,7 @@ export default function CheckoutFlow({ product }: { product: CatalogProduct }) {
   const [prefilled, setPrefilled] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState<{ ref: string; paid: boolean } | null>(null);
+  const [done, setDone] = useState<{ ref: string; paid: boolean; orderId: string; payTo: PayTo | null } | null>(null);
 
   // Utilisateur connecté : nom et e-mail préremplis
   if (data && !prefilled) {
@@ -31,11 +32,11 @@ export default function CheckoutFlow({ product }: { product: CatalogProduct }) {
     const res = await createOrder({ productSlug: product.slug, name: buyer.name, email: buyer.email, phone: `${dial} ${buyer.phone}`.trim(), method: buyer.method }).catch(() => null);
     setSending(false);
     if (!res || !res.ok) return setError(res && !res.ok ? res.error : "Connexion impossible. Vérifiez votre réseau et réessayez.");
-    setDone({ ref: res.ref, paid: res.paid });
+    setDone({ ref: res.ref, paid: res.paid, orderId: res.orderId, payTo: res.payTo });
     window.scrollTo({ top: 0 });
   };
 
-  if (done) return <main className="mx-auto max-w-5xl px-4 py-8 sm:px-5 sm:py-12"><Success buyer={buyer} product={product} orderRef={done.ref} paid={done.paid} /></main>;
+  if (done) return <main className="mx-auto max-w-5xl px-4 py-8 sm:px-5 sm:py-12"><Success buyer={buyer} product={product} orderRef={done.ref} paid={done.paid} orderId={done.orderId} payTo={done.payTo} /></main>;
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-5 sm:py-12">

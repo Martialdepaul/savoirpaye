@@ -6,9 +6,11 @@ import { fcfa } from "../../lib/dashboard-data";
 import type { CatalogProduct } from "../../lib/catalog";
 import type { Buyer } from "./CheckoutForm";
 import { useSession } from "../../lib/auth-client";
+import type { PayTo } from "../../lib/store";
+import PaymentPanel from "./PaymentPanel";
 
 /** Confirmation après la commande : accès immédiat (gratuit) ou commande en attente du paiement */
-export function Success({ buyer, product: p, orderRef, paid }: { buyer: Buyer; product: CatalogProduct; orderRef: string; paid: boolean }) {
+export function Success({ buyer, product: p, orderRef, paid, orderId, payTo }: { buyer: Buyer; product: CatalogProduct; orderRef: string; paid: boolean; orderId: string; payTo: PayTo | null }) {
   const { data } = useSession();
   const sameAccount = data?.user.email.toLowerCase() === buyer.email.trim().toLowerCase();
   const first = buyer.name.trim().split(" ")[0];
@@ -32,7 +34,9 @@ export function Success({ buyer, product: p, orderRef, paid }: { buyer: Buyer; p
       <p className="mt-2 leading-relaxed text-ink-2">
         {paid
           ? p.type === "Coaching" ? `Merci ${first}, ${seller} vous contacte pour fixer la date de la séance.` : `Merci ${first}, votre accès est prêt.`
-          : `Merci ${first}. ${seller} vous contacte${p.seller.phone ? " sur WhatsApp" : ""} pour recevoir le paiement par ${buyer.method}. Dès sa confirmation, vous recevez votre accès par e-mail.`}
+          : payTo
+            ? `Merci ${first}. Payez maintenant en suivant les étapes ci-dessous : vous recevez votre accès par e-mail dès que ${seller} a vérifié le paiement.`
+            : `Merci ${first}. ${seller} vous contacte${p.seller.phone ? " sur WhatsApp" : ""} pour recevoir le paiement par ${buyer.method}. Dès sa confirmation, vous recevez votre accès par e-mail.`}
       </p>
       <dl className="num mt-6 divide-y divide-line rounded-card border border-line bg-white text-left text-sm shadow-soft">
         {rows.map(([k, v]) => (
@@ -54,10 +58,13 @@ export function Success({ buyer, product: p, orderRef, paid }: { buyer: Buyer; p
           )}
         </>
       )}
+      {!paid && (
+        <div className="mt-6"><PaymentPanel orderId={orderId} orderRef={orderRef} amount={p.price} received={0} payTo={payTo} /></div>
+      )}
       {!paid && p.seller.phone && (
         <a href={`https://wa.me/${p.seller.phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Bonjour, je viens de commander « ${p.name} » (${orderRef}). Comment puis-je payer par ${buyer.method} ?`)}`}
-          target="_blank" rel="noopener" className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-btn bg-primary px-6 font-semibold text-white hover:bg-primary-hover">
-          <MessageCircle size={18} /> Écrire à {seller} sur WhatsApp
+          target="_blank" rel="noopener" className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-btn border border-line bg-white px-6 font-semibold hover:bg-page">
+          <MessageCircle size={18} className="text-success" /> Une question ? Écrire à {seller}
         </a>
       )}
       <Link href={`/boutique/${p.seller.shopSlug}`} className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-btn border border-line bg-white px-6 font-semibold hover:bg-page">Retour à la boutique</Link>

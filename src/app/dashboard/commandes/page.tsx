@@ -24,6 +24,9 @@ function OrderDrawer({ order: o, onClose, notify }: { order: Order; onClose: () 
   const shopName = useAccount()?.shop?.name ?? "";
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const remaining = Math.max(0, o.amount - o.received);
+  // Prérempli avec le montant déclaré par le client (à vérifier), sinon le reste à payer
+  const [got, setGot] = useState(String(o.declaredAmount ?? remaining));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -60,12 +63,22 @@ function OrderDrawer({ order: o, onClose, notify }: { order: Order; onClose: () 
             <StatusBadge status={o.status} />
             <span className="text-sm text-ink-2">{formatDateTime(o.date)}</span>
           </div>
-          {o.status === "En attente" && (
+          {o.status === "En attente" && (o.paymentRef ? (
+            <div className={`rounded-btn border p-3 text-sm ${o.declaredAmount !== null && o.declaredAmount < remaining ? "border-danger/40 bg-[#FCEDED]" : "border-gold bg-[#FDF3E3]"}`}>
+              <p className="font-semibold">Le client indique avoir payé</p>
+              <p className="mt-1">Montant envoyé : <strong className="num">{fcfa(o.declaredAmount ?? 0)}</strong></p>
+              <p className="flex items-center gap-1">ID de transaction : <strong className="num break-all">{o.paymentRef}</strong></p>
+              {o.declaredAmount !== null && o.declaredAmount < remaining && (
+                <p className="mt-1 font-bold text-danger">Montant inférieur au reste à payer ({fcfa(remaining)}).</p>
+              )}
+              <p className="mt-2 text-ink-2">Vérifiez dans votre application {o.method} que vous avez bien reçu ce montant avec cet ID avant de l'enregistrer.</p>
+            </div>
+          ) : (
             <p className="flex items-start gap-2 rounded-btn bg-[#FDF3E3] p-3 text-sm text-ink">
               <Info size={16} className="mt-0.5 shrink-0 text-pending" />
-              Contactez votre client pour recevoir le paiement ({o.method}). Une fois l'argent reçu, marquez la commande comme payée : il reçoit aussitôt son accès par e-mail.
+              En attente du paiement ({o.method}). Le client a reçu votre numéro de réception et peut déclarer son paiement. N'enregistrez que l'argent réellement reçu sur votre compte.
             </p>
-          )}
+          ))}
           <div className="rounded-card border border-line bg-page p-4">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-2">Client</p>
             <p className="font-semibold text-ink">{o.client}</p>
@@ -80,6 +93,7 @@ function OrderDrawer({ order: o, onClose, notify }: { order: Order; onClose: () 
             <div className="rounded-card border border-line bg-page p-3">
               <p className="text-xs text-ink-2">Montant</p>
               <p className="num mt-1 font-bold text-gold-ink">{fcfa(o.amount)}</p>
+              {o.status === "En attente" && o.received > 0 && <p className="num mt-0.5 text-xs text-ink-2">Reçu {fcfa(o.received)} · reste {fcfa(remaining)}</p>}
             </div>
             <div className="rounded-card border border-line bg-page p-3">
               <p className="text-xs text-ink-2">Paiement</p>
@@ -95,10 +109,25 @@ function OrderDrawer({ order: o, onClose, notify }: { order: Order; onClose: () 
         </div>
         <div className="space-y-2 border-t border-line p-5">
           {o.status === "En attente" && (
-            <button onClick={() => run("paid", () => markOrderPaid(o.id), "Commande payée : l'accès a été envoyé au client", `Confirmez-vous avoir reçu ${fcfa(o.amount)} de ${o.client} ?`)} disabled={!!busy}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-btn bg-primary px-5 font-bold text-white hover:bg-primary-hover disabled:opacity-60">
-              {busy === "paid" ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />} Marquer comme payée
-            </button>
+            <div className="space-y-2 rounded-card border border-line p-3">
+              <label className="block">
+                <span className="mb-1 block text-sm font-semibold">Montant réellement reçu (FCFA)</span>
+                <input type="number" inputMode="numeric" min={1} value={got} onChange={(e) => setGot(e.target.value)}
+                  className="num w-full rounded-btn border border-line bg-white px-3 py-2.5 text-base focus:border-primary focus:outline-none sm:text-sm" />
+              </label>
+              {Number(got) > 0 && Number(got) < remaining && (
+                <p className="text-xs font-semibold text-pending">Paiement partiel : la commande reste en attente et le client est invité à payer les {fcfa(remaining - Number(got))} restants.</p>
+              )}
+              <button
+                onClick={() => run("paid", () => markOrderPaid(o.id, Number(got)),
+                  Number(got) >= remaining ? "Commande payée : l'accès a été envoyé au client" : "Paiement partiel enregistré : le client a été prévenu",
+                  `Confirmez-vous avoir reçu ${fcfa(Number(got) || 0)} de ${o.client} sur votre compte ${o.method} ?`)}
+                disabled={!!busy || !(Number(got) > 0)}
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-btn bg-primary px-5 font-bold text-white hover:bg-primary-hover disabled:opacity-60">
+                {busy === "paid" ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
+                {Number(got) >= remaining ? "Valider : envoyer l'accès" : "Enregistrer le paiement partiel"}
+              </button>
+            </div>
           )}
           <a href={waLink(o.phone, message)} target="_blank" rel="noopener" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-btn border border-line bg-white px-5 font-semibold text-ink hover:bg-page">
             <MessageCircle size={16} className="text-success" /> Écrire sur WhatsApp

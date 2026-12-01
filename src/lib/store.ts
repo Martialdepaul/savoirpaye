@@ -13,6 +13,8 @@ type WithdrawalRow = typeof withdrawal.$inferSelect;
 export type OrderDTO = {
   id: string; ref: string; client: string; email: string; phone: string; productId: string | null; product: string; productType: string;
   amount: number; method: string; status: "Payé" | "En attente" | "Annulé"; offPlatform: boolean; commission: number; date: string; paidAt: string | null;
+  /** Déjà reçu (paiements partiels) ; paiement déclaré par l'acheteur */
+  received: number; paymentRef: string | null; declaredAmount: number | null; declaredAt: string | null;
 };
 export type WithdrawalDTO = { id: string; amount: number; fee: number; method: string; number: string; status: "En attente" | "Traité" | "Refusé"; date: string };
 
@@ -22,6 +24,7 @@ export const toOrderDTO = (o: OrderRow): OrderDTO => ({
   id: o.id, ref: orderRef(o.number), client: o.buyerName, email: o.buyerEmail, phone: o.buyerPhone, productId: o.productId, product: o.productName,
   productType: o.productType, amount: o.amount, method: o.method, status: o.status as OrderDTO["status"], offPlatform: o.offPlatform,
   commission: o.commission, date: o.createdAt.toISOString(), paidAt: o.paidAt?.toISOString() ?? null,
+  received: o.received, paymentRef: o.paymentRef, declaredAmount: o.declaredAmount, declaredAt: o.declaredAt?.toISOString() ?? null,
 });
 
 const toWithdrawalDTO = (w: WithdrawalRow): WithdrawalDTO => ({
@@ -123,4 +126,13 @@ export async function orderInfo(orderId: string) {
     row: o, ownerId: r.ownerId, shopSlug: r.shopSlug,
     info: { ref: orderRef(o.number), buyerName: o.buyerName, buyerEmail: o.buyerEmail, buyerPhone: o.buyerPhone, product: o.productName, productType: o.productType, amount: o.amount, method: o.method, sellerName: r.sellerName, sellerPhone: r.sellerPhone },
   };
+}
+
+/** Où l'acheteur envoie l'argent : compte de réception du vendeur correspondant au moyen choisi (sinon le premier) */
+export type PayTo = { method: string; number: string; shopName: string };
+
+export async function payToFor(shopId: string, method: string): Promise<PayTo | null> {
+  const [s] = await db.select({ payouts: shop.payouts, name: shop.name }).from(shop).where(eq(shop.id, shopId)).limit(1);
+  const p = s && (s.payouts.find((x) => x.method === method) ?? s.payouts[0]);
+  return p ? { method: p.method, number: p.number, shopName: s.name } : null;
 }
