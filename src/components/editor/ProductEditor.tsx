@@ -60,7 +60,8 @@ export function TypePicker({ onPick }: { onPick: (t: ProductType) => void }) {
 
 export default function ProductEditor({ initial, isNew, productId }: { initial: Draft; isNew: boolean; productId?: string }) {
   const router = useRouter();
-  const COMMISSION = commissionOf(useAccount()?.shop?.plan);
+  const account = useAccount();
+  const COMMISSION = account ? commissionOf(account.shop?.plan, account.settings) : 0;
   const [d, setD] = useState<Draft>(initial);
   const [saved, setSaved] = useState<Draft>(initial);
   const [errors, setErrors] = useState<Errors>({});
@@ -268,7 +269,7 @@ export default function ProductEditor({ initial, isNew, productId }: { initial: 
               </div>
             </div>
             <p className="num mt-4 rounded-btn bg-gold-light px-4 py-3 text-sm text-gold-ink">
-              {price > 0 ? <>Vous recevez <strong>{fcfa(net)}</strong> par vente, après la commission de {COMMISSION * 100} %.</> : "Laissez 0 pour proposer ce produit gratuitement."}
+              {price > 0 ? <>Vous recevez <strong>{fcfa(net)}</strong> par vente, après la commission de {String(Math.round(COMMISSION * 1000) / 10).replace(".", ",")} %.</> : "Laissez 0 pour proposer ce produit gratuitement."}
             </p>
           </Card>
 

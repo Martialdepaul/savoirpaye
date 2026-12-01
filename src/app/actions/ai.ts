@@ -7,7 +7,8 @@ import { aiGeneration, shop } from "@/lib/db/schema";
 import { getSession } from "@/lib/account";
 import { askJSON } from "@/lib/ai";
 import { slugify, type CatalogModule } from "@/lib/catalog";
-import { aiMonthlyLimits, effectivePlan } from "@/lib/plans";
+import { effectivePlan } from "@/lib/plans";
+import { getSettings } from "@/lib/settings-server";
 import { saveProduct } from "./products";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -29,7 +30,7 @@ async function context() {
   if (!s) return null;
   const plan = effectivePlan(s.plan, s.planUntil);
   const [{ n }] = await db.select({ n: count() }).from(aiGeneration).where(and(eq(aiGeneration.userId, session.user.id), gte(aiGeneration.createdAt, monthStart())));
-  return { userId: session.user.id, plan, used: n, limit: aiMonthlyLimits[plan] };
+  return { userId: session.user.id, plan, used: n, limit: (await getSettings()).ai[plan] };
 }
 
 /** Générations utilisées et restantes ce mois-ci */

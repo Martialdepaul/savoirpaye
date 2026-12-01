@@ -3,9 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Ban, ExternalLink, Loader2, RotateCcw } from "lucide-react";
+import { Ban, ExternalLink, Loader2, RotateCcw, Trash2 } from "lucide-react";
 import type { AdminSeller } from "@/lib/admin-data";
-import { adminSetBanned, adminSetPlan } from "@/app/actions/admin";
+import { adminDeleteUser, adminSetBanned, adminSetPlan } from "@/app/actions/admin";
 import { fcfa } from "@/lib/dashboard-data";
 import Pagination, { usePagination } from "@/components/ui/Pagination";
 import { useToast } from "@/components/ui/Toast";
@@ -90,6 +90,21 @@ export default function SellersList({ rows }: { rows: AdminSeller[] }) {
     finish(res.ok ? (r.banned ? "Compte rétabli" : "Compte suspendu") : res.error, res.ok);
   };
 
+  const remove = async (r: AdminSeller) => {
+    const typed = window.prompt(
+      `Supprimer le compte de ${r.name} (${r.email}) ?\n\n` +
+      "• Sans aucune commande : tout est effacé définitivement.\n" +
+      "• Avec des commandes : le compte est anonymisé et fermé, ses produits sont archivés, et les acheteurs gardent leur accès.\n\n" +
+      "Tapez SUPPRIMER pour confirmer :",
+    );
+    if (typed === null) return;
+    if (typed.trim().toUpperCase() !== "SUPPRIMER") return notify("Suppression annulée : tapez SUPPRIMER pour confirmer.");
+    setBusy(r.id);
+    const res = await adminDeleteUser(r.id);
+    setBusy(null);
+    finish(res.ok ? (res.anonymized ? "Compte anonymisé et fermé (ventes conservées)" : "Compte supprimé") : res.error, res.ok);
+  };
+
   return (
     <div className="space-y-4">
       <ListToolbar
@@ -138,6 +153,10 @@ export default function SellersList({ rows }: { rows: AdminSeller[] }) {
                       </span>
                     </button>
                   )}
+                  <button onClick={() => remove(r)} disabled={busy === r.id} aria-label={`Supprimer le compte de ${r.name}`}
+                    className="flex size-11 items-center justify-center rounded-btn border border-line text-danger hover:bg-[#FCEDED] disabled:opacity-60">
+                    <Trash2 size={16} />
+                  </button>
                   <button onClick={() => toggleBan(r)} disabled={busy === r.id} aria-label={r.banned ? `Rétablir ${r.name}` : `Suspendre ${r.name}`}
                     className={`flex size-11 items-center justify-center rounded-btn border disabled:opacity-60 ${r.banned ? "border-line text-primary hover:bg-mint" : "border-line text-danger hover:bg-[#FCEDED]"}`}>
                     {busy === r.id ? <Loader2 size={16} className="animate-spin" /> : r.banned ? <RotateCcw size={16} /> : <Ban size={16} />}

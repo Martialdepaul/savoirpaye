@@ -7,7 +7,7 @@ import { Loader2, LogOut, ShieldCheck } from "lucide-react";
 import { signOut } from "../../lib/auth-client";
 import Logo from "../ui/Logo";
 import { activeLabel, navItems, secondaryNav, shopHref } from "./nav";
-import { plans } from "../../lib/mock-data";
+import { DEFAULT_SETTINGS, plansFor } from "../../lib/settings";
 import { initials, useAccount } from "./AccountContext";
 
 export function NavList({ onNavigate }: { onNavigate?: () => void }) {
@@ -102,7 +102,9 @@ export function SellerCard() {
 const nextPlan: Record<string, string | undefined> = { Starter: "Pro", Pro: "Business" };
 
 export function PlanCard() {
-  const current = useAccount()?.shop?.plan ?? "Starter";
+  const account = useAccount();
+  const current = account?.shop?.plan ?? "Starter";
+  const plans = plansFor(account?.settings ?? DEFAULT_SETTINGS);
   const plan = plans.find((p) => p.name === current) ?? plans[0];
   const upgrade = nextPlan[plan.name];
   return (

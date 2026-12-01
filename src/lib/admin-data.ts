@@ -104,3 +104,29 @@ export async function adminJournal() {
   return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }));
 }
 export type AdminLogRow = Awaited<ReturnType<typeof adminJournal>>[number];
+
+/** Évolution sur les 12 derniers mois : inscriptions, commandes et ventes payées */
+export async function adminGrowth() {
+  const start = new Date();
+  start.setDate(1); start.setHours(0, 0, 0, 0); start.setMonth(start.getMonth() - 11);
+  const month = (col: unknown) => sql<string>`to_char(date_trunc('month', ${col}), 'YYYY-MM')`;
+  const [signups, ords, paid] = await Promise.all([
+    db.select({ m: month(user.createdAt), n: count() }).from(user).where(gte(user.createdAt, start)).groupBy(sql`1`),
+    db.select({ m: month(orders.createdAt), n: count() }).from(orders).where(gte(orders.createdAt, start)).groupBy(sql`1`),
+    db.select({ m: month(orders.paidAt), total: sum(orders.amount) }).from(orders).where(and(eq(orders.status, "Payé"), gte(orders.paidAt, start))).groupBy(sql`1`),
+  ]);
+  const by = <T extends { m: string }>(rows: T[]) => new Map(rows.map((r) => [r.m, r]));
+  const [s, o, p] = [by(signups), by(ords), by(paid)];
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(start.getFullYear(), start.getMonth() + i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    return {
+      key,
+      label: d.toLocaleDateString("fr-FR", { month: "short", year: "2-digit" }).replace(".", ""),
+      signups: s.get(key)?.n ?? 0,
+      orders: o.get(key)?.n ?? 0,
+      revenue: num(p.get(key)?.total),
+    };
+  });
+}
+export type GrowthPoint = Awaited<ReturnType<typeof adminGrowth>>[number];

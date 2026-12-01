@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { adminExpiring, adminOverview } from "@/lib/admin-data";
+import { adminExpiring, adminGrowth, adminOverview } from "@/lib/admin-data";
+import GrowthCharts from "@/components/admin/GrowthCharts";
 import { fcfa } from "@/lib/dashboard-data";
 
 export const metadata = { title: "Vue d'ensemble" };
 
 export default async function AdminHome() {
-  const [s, expiring] = await Promise.all([adminOverview(), adminExpiring(7)]);
+  const [s, expiring, growth] = await Promise.all([adminOverview(), adminExpiring(7), adminGrowth()]);
   const cards = [
     { label: "Utilisateurs", value: s.users.toLocaleString("fr-FR"), hint: `+${s.users7} ces 7 derniers jours`, href: "/admin/vendeurs" },
     { label: "Boutiques", value: s.shops.toLocaleString("fr-FR"), hint: `${s.pro} Pro · ${s.business} Business`, href: "/admin/vendeurs" },
@@ -36,6 +37,7 @@ export default async function AdminHome() {
           </li>
         ))}
       </ul>
+      <GrowthCharts data={growth} />
       {expiring.length > 0 && (
         <section className="rounded-card border border-gold bg-white p-4 shadow-soft sm:p-5">
           <h2 className="font-heading text-lg font-bold">À relancer : abonnements qui se terminent</h2>

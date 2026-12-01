@@ -188,3 +188,10 @@ export const adminLog = pgTable(
   },
   (t) => [index("admin_log_created_at_idx").on(t.createdAt)],
 );
+
+/** Réglages de la plateforme modifiables depuis l'administration (une seule ligne, id « main ») */
+export const platformSetting = pgTable("platform_setting", {
+  id: text("id").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});

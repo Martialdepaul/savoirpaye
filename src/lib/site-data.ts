@@ -56,22 +56,6 @@ export const featureGroups = [
   },
 ];
 
-/* ---------- Tarifs : comparatif ---------- */
-
-export const comparison: { label: string; values: [string | boolean, string | boolean, string | boolean] }[] = [
-  { label: "Produits et formations", values: ["1", "Illimités", "Illimités"] },
-  { label: "Commission par vente", values: ["8 %", "3 %", "0 %"] },
-  { label: "Paiements Mobile Money et carte", values: [true, true, true] },
-  { label: "Page de vente personnalisable", values: [true, true, true] },
-  { label: "Créateur IA", values: [false, "20 / mois", "Illimité"] },
-  { label: "Codes promo et ventes groupées", values: [false, true, true] },
-  { label: "Retraits prioritaires", values: [false, true, true] },
-  { label: "Frais de retrait Mobile Money", values: ["1 à 1,5 %", "1 à 1,5 %", "1 à 1,5 %"] },
-  { label: "Nom de domaine personnalisé", values: [false, false, true] },
-  { label: "Membres d'équipe", values: ["1", "1", "Jusqu'à 5"] },
-  { label: "Assistance", values: ["E-mail", "E-mail et chat", "WhatsApp dédié"] },
-];
-
 /* ---------- Ressources (blog) ---------- */
 
 export type Article = {

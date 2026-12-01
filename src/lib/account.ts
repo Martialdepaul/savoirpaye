@@ -6,6 +6,8 @@ import { db } from "./db";
 import { shop, type Payout } from "./db/schema";
 import { isAdminEmail } from "./admin";
 import { effectivePlan } from "./plans";
+import { getSettings } from "./settings-server";
+import type { PlatformSettings } from "./settings";
 
 export type AccountUser = {
   id: string;
@@ -29,7 +31,7 @@ export type AccountShop = {
   autoWithdraw: boolean;
 };
 
-export type Account = { user: AccountUser; shop: AccountShop | null; isAdmin?: boolean };
+export type Account = { user: AccountUser; shop: AccountShop | null; isAdmin?: boolean; settings: PlatformSettings };
 
 // Lecture directe en base (sans le cache du cookie) : un nom ou un téléphone modifié s'affiche immédiatement
 export async function getSession() {
@@ -51,5 +53,6 @@ export async function getAccount(): Promise<Account | null> {
     user: { id: u.id, name: u.name, email: u.email, image: u.image ?? null, phone: (u.phone as string | null | undefined) ?? null, emailVerified: u.emailVerified },
     shop: await getShopByUser(u.id),
     isAdmin: isAdminEmail(u.email),
+    settings: await getSettings(),
   };
 }

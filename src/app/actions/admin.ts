@@ -2,11 +2,13 @@
 
 // Actions de l'espace d'administration : chaque appel revérifie que l'utilisateur est administrateur
 // et laisse une trace dans le journal (table admin_log).
-import { and, eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { and, count, eq } from "drizzle-orm";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
-import { adminLog, orders, product, session, shop, user, withdrawal } from "@/lib/db/schema";
-import { requireAdmin } from "@/lib/admin";
+import { account, adminLog, orders, product, session, shop, user, withdrawal } from "@/lib/db/schema";
+import { isAdminEmail, requireAdmin } from "@/lib/admin";
+import { normalizeSettings, type PlatformSettings } from "@/lib/settings";
+import { getSettings, saveSettings, SETTINGS_TAG } from "@/lib/settings-server";
 import { productUrl, type ProductType } from "@/lib/catalog";
 import { orderPaidEmail, orderReceivedEmail, sendEmail, withdrawalEmail } from "@/lib/email";
 import { orderInfo } from "@/lib/store";
@@ -64,6 +66,64 @@ export async function adminSetBanned(userId: string, banned: boolean, reason = "
   }
   await log(admin.user.email, banned ? `Compte suspendu${reason.trim() ? ` (${reason.trim().slice(0, 120)})` : ""}` : "Compte rétabli", u.email);
   done();
+  return { ok: true };
+}
+
+/**
+ * Supprime un compte (demande de l'utilisateur, données personnelles).
+ * Sans vente : suppression complète. Avec des commandes : le compte est anonymisé et fermé,
+ * mais la boutique, les produits (archivés) et les commandes restent pour que les acheteurs gardent leur accès.
+ */
+export async function adminDeleteUser(userId: string): Promise<Result & { anonymized?: boolean }> {
+  const admin = await requireAdmin();
+  if (!admin) return DENIED;
+  if (userId === admin.user.id) return { ok: false, error: "Vous ne pouvez pas supprimer votre propre compte ici." };
+  const [u] = await db.select({ email: user.email }).from(user).where(eq(user.id, userId)).limit(1);
+  if (!u) return { ok: false, error: "Utilisateur introuvable." };
+  if (isAdminEmail(u.email)) return { ok: false, error: "Retirez d'abord cette adresse de ADMIN_EMAILS." };
+  const [s] = await db.select({ id: shop.id, slug: shop.slug }).from(shop).where(eq(shop.userId, userId)).limit(1);
+  const [{ n }] = s ? await db.select({ n: count() }).from(orders).where(eq(orders.shopId, s.id)) : [{ n: 0 }];
+
+  if (n === 0) {
+    await db.delete(user).where(eq(user.id, userId)); // boutique, produits, sessions supprimés en cascade
+    await log(admin.user.email, "Compte supprimé définitivement", u.email);
+    if (s) revalidatePath(`/boutique/${s.slug}`);
+    done();
+    return { ok: true, anonymized: false };
+  }
+
+  const short = userId.slice(0, 8);
+  await db.update(user).set({
+    name: "Compte supprimé", email: `supprime-${short}@supprime.invalid`, phone: null, image: null, country: null,
+    emailVerified: false, banned: true, banReason: "Compte supprimé",
+  }).where(eq(user.id, userId));
+  await db.delete(session).where(eq(session.userId, userId));
+  await db.delete(account).where(eq(account.userId, userId)); // plus aucun moyen de connexion
+  await db.update(shop).set({ payouts: [], autoWithdraw: false }).where(eq(shop.id, s!.id));
+  await db.update(product).set({ status: "Archivé" }).where(eq(product.shopId, s!.id));
+  await log(admin.user.email, "Compte anonymisé et fermé (ventes conservées pour les acheteurs)", u.email);
+  revalidatePath(`/boutique/${s!.slug}`);
+  done();
+  return { ok: true, anonymized: true };
+}
+
+/** Réglages de la plateforme : prix, commissions et limites des offres */
+export async function adminSaveSettings(input: PlatformSettings): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!admin) return DENIED;
+  const value = normalizeSettings(input);
+  const before = await getSettings();
+  await saveSettings(value);
+  const changes: string[] = [];
+  const cmp = (label: string, a: number, b: number, unit = "") => { if (a !== b) changes.push(`${label} : ${a}${unit} → ${b}${unit}`); };
+  cmp("Prix Pro", before.prices.Pro, value.prices.Pro, " FCFA");
+  cmp("Prix Business", before.prices.Business, value.prices.Business, " FCFA");
+  for (const p of ["Starter", "Pro", "Business"] as const) cmp(`Commission ${p}`, before.commission[p], value.commission[p], " %");
+  cmp("Produits en ligne Starter", before.starterProducts, value.starterProducts);
+  for (const p of ["Starter", "Pro", "Business"] as const) cmp(`IA ${p}`, before.ai[p], value.ai[p]);
+  revalidateTag(SETTINGS_TAG);
+  revalidatePath("/", "layout");
+  await log(admin.user.email, "Réglages modifiés", changes.join(" ; ") || "Aucun changement");
   return { ok: true };
 }
 

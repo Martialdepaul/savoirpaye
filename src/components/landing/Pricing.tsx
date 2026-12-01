@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { plans } from "../../lib/mock-data";
+import { plansFor } from "../../lib/settings";
+import { getSettings } from "../../lib/settings-server";
 
-export default function Pricing() {
+export default async function Pricing() {
+  const plans = plansFor(await getSettings());
   return (
     <section id="tarifs" className="bg-white">
       <div className="mx-auto max-w-6xl px-5 py-20 lg:py-24">

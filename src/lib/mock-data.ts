@@ -28,33 +28,6 @@ export const testimonials = [
   { quote: "L'assistant IA m'a beaucoup aidé à créer mes cours plus rapidement. Savoirpay est une vraie opportunité pour nous les Africains.", name: "Kevin Mensah", role: "Créateur de contenu YouTube", photo: "/images/avatar-kevin.jpg" },
 ];
 
-export const plans = [
-  {
-    name: "Starter",
-    price: "0 FCFA",
-    tagline: "Pour lancer votre premier produit.",
-    featured: false,
-    cta: "Commencer gratuitement",
-    features: ["1 cours ou produit numérique", "Paiements Mobile Money et carte", "Page de vente personnalisable", "Commission de 8 % par vente"],
-  },
-  {
-    name: "Pro",
-    price: "9 900 FCFA",
-    tagline: "Pour les créateurs qui développent leur audience.",
-    featured: true,
-    cta: "Choisir Pro",
-    features: ["Cours et produits illimités", "Créateur IA : 20 générations par mois", "Commission réduite à 3 %", "Codes promo et ventes groupées", "Retraits prioritaires"],
-  },
-  {
-    name: "Business",
-    price: "24 900 FCFA",
-    tagline: "Pour les écoles et les équipes de formation.",
-    featured: false,
-    cta: "Choisir Business",
-    features: ["Tout le plan Pro", "Créateur IA illimité", "Aucune commission sur les ventes", "Nom de domaine personnalisé", "Jusqu'à 5 membres d'équipe", "Assistance dédiée sur WhatsApp"],
-  },
-];
-
 export const faqs = [
   { q: "Quels moyens de paiement mes élèves peuvent-ils utiliser ?", a: "Vos élèves règlent par Orange Money, Wave, MTN MoMo, Moov Money, Airtel Money ou par carte bancaire. Les montants s'affichent en FCFA, sans conversion." },
   { q: "Comment et quand puis-je retirer mes gains ?", a: "Depuis votre tableau de bord, cliquez sur « Retirer » et choisissez votre numéro Mobile Money ou votre compte bancaire. Les retraits Mobile Money sont généralement crédités en quelques minutes, avec des frais de 1 à 1,5 % selon l'opérateur." },

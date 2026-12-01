@@ -4,8 +4,8 @@ import SiteShell from "../../components/site/SiteShell";
 import PageHero from "../../components/site/PageHero";
 import Pricing from "../../components/landing/Pricing";
 import Faq from "../../components/landing/Faq";
-import { comparison } from "../../lib/site-data";
-import { plans } from "../../lib/mock-data";
+import { comparisonFor, plansFor } from "../../lib/settings";
+import { getSettings } from "../../lib/settings-server";
 
 export const metadata: Metadata = {
   title: "Tarifs",
@@ -18,7 +18,10 @@ function Cell({ v }: { v: string | boolean }) {
   return <span className="font-medium">{v}</span>;
 }
 
-export default function TarifsPage() {
+export default async function TarifsPage() {
+  const settings = await getSettings();
+  const plans = plansFor(settings);
+  const comparison = comparisonFor(settings);
   return (
     <SiteShell>
       <PageHero
