@@ -10,4 +10,4 @@ export function middleware(request: NextRequest) {
   return NextResponse.redirect(url);
 }
 
-export const config = { matcher: ["/dashboard/:path*", "/onboarding/:path*"] };
+export const config = { matcher: ["/dashboard/:path*", "/onboarding/:path*", "/admin/:path*"] };

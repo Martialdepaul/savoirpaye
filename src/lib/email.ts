@@ -195,3 +195,18 @@ export const contactEmail = (m: { name: string; email: string; phone: string; su
   }),
   text: `${m.name} <${m.email}>${m.phone ? ` · ${m.phone}` : ""}\nSujet : ${m.subject}\n\n${m.message}`,
 });
+
+/** Vendeur : demande de retrait traitée (payée) ou refusée par l'équipe */
+export const withdrawalEmail = (w: { name: string; amount: number; fee: number; method: string; number: string; paid: boolean }) => ({
+  subject: w.paid ? `Votre retrait de ${money(w.amount)} a été envoyé · ${site.name}` : `Votre demande de retrait n'a pas pu être traitée · ${site.name}`,
+  html: layout({
+    title: w.paid ? "Votre retrait est en route" : "Demande de retrait refusée",
+    intro: w.paid
+      ? [`Bonjour ${firstName(w.name)},`, `Nous avons envoyé <strong>${money(w.amount - w.fee)}</strong> sur votre compte ${esc(w.method)} (${esc(w.number)}), soit ${money(w.amount)} moins ${money(w.fee)} de frais.`]
+      : [`Bonjour ${firstName(w.name)},`, `Votre demande de retrait de ${money(w.amount)} vers ${esc(w.method)} (${esc(w.number)}) n'a pas pu être traitée. Le montant est de nouveau disponible dans votre portefeuille.`, "Vérifiez le numéro de réception dans vos paramètres, ou répondez à cet e-mail pour en savoir plus."],
+    cta: { label: "Voir mon portefeuille", url: `${base()}/dashboard/portefeuille` },
+  }),
+  text: w.paid
+    ? `Bonjour ${w.name},\n\nNous avons envoyé ${money(w.amount - w.fee)} sur votre compte ${w.method} (${w.number}).`
+    : `Bonjour ${w.name},\n\nVotre demande de retrait de ${money(w.amount)} n'a pas pu être traitée. Le montant est de nouveau disponible dans votre portefeuille.`,
+});

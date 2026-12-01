@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Loader2, LogOut } from "lucide-react";
+import { Loader2, LogOut, ShieldCheck } from "lucide-react";
 import { signOut } from "../../lib/auth-client";
 import Logo from "../ui/Logo";
 import { activeLabel, navItems, secondaryNav, shopHref } from "./nav";
@@ -12,7 +12,8 @@ import { initials, useAccount } from "./AccountContext";
 
 export function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const current = activeLabel(usePathname());
-  const shop = useAccount()?.shop;
+  const account = useAccount();
+  const shop = account?.shop;
   const item = (n: (typeof navItems)[number] | (typeof secondaryNav)[number], ai = false) => {
     const active = n.label === current;
     const href = n.label === "Voir ma boutique" ? shopHref(shop?.slug) : n.href;
@@ -41,6 +42,11 @@ export function NavList({ onNavigate }: { onNavigate?: () => void }) {
       <div className="my-4 h-px bg-line" />
       <nav className="space-y-1" aria-label="Liens utiles">
         {secondaryNav.map((n) => item(n))}
+        {account?.isAdmin && (
+          <Link href="/admin" onClick={onNavigate} className="flex min-h-11 items-center gap-3 rounded-btn px-3 py-2.5 text-sm font-semibold text-forest hover:bg-mint">
+            <ShieldCheck size={18} /> Administration
+          </Link>
+        )}
       </nav>
     </>
   );
