@@ -1,12 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Send } from "lucide-react";
+import { CheckCircle2, Loader2, Send } from "lucide-react";
+import { sendContactMessage } from "@/app/actions/contact";
 
 const subjects = ["Question générale", "Je suis créateur", "Paiements et retraits", "Partenariat", "Presse"];
 
 export default function ContactForm() {
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const get = (k: string) => String(f.get(k) ?? "");
+    setBusy(true);
+    setError("");
+    const res = await sendContactMessage({ name: get("name"), email: get("email"), phone: get("phone"), subject: get("subject"), message: get("message"), website: get("website") });
+    setBusy(false);
+    if (!res.ok) return setError(res.error);
+    setSent(true);
+  };
 
   if (sent) {
     return (
@@ -25,7 +40,7 @@ export default function ContactForm() {
 
   return (
     <form
-      onSubmit={(e) => { e.preventDefault(); setSent(true); }}
+      onSubmit={submit}
       className="space-y-4 rounded-card border border-line bg-white p-5 shadow-soft sm:p-8"
     >
       <h2 className="font-heading text-xl font-bold">Écrivez-nous</h2>
@@ -55,8 +70,10 @@ export default function ContactForm() {
         <span className="mb-1.5 block text-sm font-semibold">Message</span>
         <textarea required name="message" rows={5} className={input} placeholder="Comment pouvons-nous vous aider ?" />
       </label>
-      <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-btn bg-primary px-6 py-3.5 font-semibold text-white hover:bg-primary-hover sm:w-auto">
-        Envoyer le message <Send size={16} />
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+      {error && <p role="alert" className="rounded-btn bg-[#FCEDED] px-4 py-3 text-sm font-semibold text-danger">{error}</p>}
+      <button type="submit" disabled={busy} className="flex min-h-11 w-full disabled:opacity-60 items-center justify-center gap-2 rounded-btn bg-primary px-6 py-3.5 font-semibold text-white hover:bg-primary-hover sm:w-auto">
+        {busy ? <Loader2 size={16} className="animate-spin" /> : null} Envoyer le message {!busy && <Send size={16} />}
       </button>
     </form>
   );

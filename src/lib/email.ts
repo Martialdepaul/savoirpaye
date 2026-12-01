@@ -5,12 +5,13 @@ import { Resend } from "resend";
 import nodemailer from "nodemailer";
 import { site } from "./site-config";
 
-type Mail = { to: string; subject: string; html: string; text: string };
+type Mail = { to: string; subject: string; html: string; text: string; replyTo?: string };
 
 // `||` et non `??` : une ligne « EMAIL_FROM= » vide doit aussi prendre l'expéditeur par défaut
 const FROM_RESEND = process.env.EMAIL_FROM?.trim() || `${site.name} <onboarding@resend.dev>`;
 
-export async function sendEmail(mail: Mail) {
+/** Renvoie true si l'e-mail est parti ; n'échoue jamais. */
+export async function sendEmail(mail: Mail): Promise<boolean> {
   try {
     if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
       const transport = nodemailer.createTransport({
@@ -18,14 +19,16 @@ export async function sendEmail(mail: Mail) {
         auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD },
       });
       await transport.sendMail({ from: `${site.name} <${process.env.GMAIL_USER}>`, ...mail });
-      return;
+      return true;
     }
     if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY manquante");
     const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({ from: FROM_RESEND, ...mail });
     if (error) throw new Error(`${error.name} : ${error.message}`);
+    return true;
   } catch (e) {
     // Un e-mail qui échoue ne doit jamais bloquer l'inscription ou la connexion
     console.error(`[e-mail] Échec de l'envoi « ${mail.subject} » à ${mail.to} :`, e);
+    return false;
   }
 }
 
@@ -178,3 +181,17 @@ export const passwordChangedEmail = (name: string) => {
     text: `Bonjour ${name},\n\nLe mot de passe de votre compte ${site.name} vient d'être modifié.\nCe n'était pas vous ? Réinitialisez-le immédiatement : ${url}`,
   };
 };
+
+/** Équipe : message envoyé depuis le formulaire de contact du site */
+export const contactEmail = (m: { name: string; email: string; phone: string; subject: string; message: string }) => ({
+  subject: `[Contact] ${m.subject} · ${m.name}`,
+  html: layout({
+    title: `Nouveau message : ${esc(m.subject)}`,
+    intro: [
+      `<strong>${esc(m.name)}</strong> &lt;${esc(m.email)}&gt;${m.phone ? `<br>${esc(m.phone)}` : ""}`,
+      esc(m.message).replace(/\n/g, "<br>"),
+    ],
+    outro: ["Répondez directement à cet e-mail pour écrire à l'expéditeur."],
+  }),
+  text: `${m.name} <${m.email}>${m.phone ? ` · ${m.phone}` : ""}\nSujet : ${m.subject}\n\n${m.message}`,
+});

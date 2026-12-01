@@ -47,6 +47,8 @@ Aucune donnée de démonstration dans le parcours : tout ce qui s'affiche vient 
 - Parcours de vente : le client commande sur `/checkout` → commande « En attente » + e-mails (client et vendeur) → le vendeur reçoit le paiement (Wave, Orange Money…) et clique « Marquer comme payée » dans Commandes → le client reçoit son accès et le retrouve dans « Mes achats » avec l'adresse de sa commande. Produit gratuit : accès immédiat. Ces ventes « hors plateforme » comptent dans les statistiques mais pas dans le solde du portefeuille, réservé aux futurs paiements encaissés par Savoirpay (intégration Mobile Money à venir).
 - Notifications : déduites des commandes et retraits (`useNotifications.ts`), état « lu » mémorisé dans le navigateur.
 - Site public : `AccountLink` (et l'en-tête de l'accueil) affichent « Mon tableau de bord » quand l'utilisateur est connecté ; `/connexion` et `/inscription` redirigent un utilisateur déjà connecté.
+- Contact : `ContactForm` appelle `sendContactMessage` (`src/app/actions/contact.ts`), qui envoie le message à `CONTACT_EMAIL` (sinon `GMAIL_USER`) avec l'expéditeur en `replyTo` ; champ caché `website` anti-robots.
+- SEO : `src/app/sitemap.ts` (pages fixes, articles, produits en ligne et boutiques, régénéré toutes les heures) et `src/app/robots.ts` ; erreurs serveur : `src/app/error.tsx`.
 - Variables d'environnement : voir `.env.example` (valeurs réelles dans `.env.local`, jamais versionné, et dans les réglages Vercel).
 
 ## Conventions UI
