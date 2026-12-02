@@ -1,8 +1,9 @@
 // Lecture des données de toute la plateforme pour l'espace d'administration (serveur uniquement).
-import { and, count, desc, eq, gte, isNotNull, lte, sql, sum } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNotNull, lte, sql, sum } from "drizzle-orm";
 import { db } from "./db";
-import { adminLog, aiGeneration, orders, product, shop, user, withdrawal } from "./db/schema";
+import { adminLog, adminMember, aiGeneration, orders, product, shop, user, withdrawal } from "./db/schema";
 import { orderRef } from "./store";
+import { principalEmails } from "./admin";
 
 const LIMIT = 2000; // listes chargées d'un bloc puis paginées dans le navigateur
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000);
@@ -130,3 +131,16 @@ export async function adminGrowth() {
   });
 }
 export type GrowthPoint = Awaited<ReturnType<typeof adminGrowth>>[number];
+
+/** Équipe d'administration : admins principaux (Vercel) et admins nommés, avec leur compte s'il existe */
+export async function adminTeam() {
+  const members = await db.select().from(adminMember).orderBy(adminMember.createdAt);
+  const emails = [...principalEmails(), ...members.map((m) => m.email)];
+  const users = emails.length ? await db.select({ email: user.email, name: user.name }).from(user).where(inArray(user.email, emails)) : [];
+  const nameOf = (e: string) => users.find((u) => u.email.toLowerCase() === e)?.name ?? null;
+  return [
+    ...principalEmails().map((email) => ({ email, name: nameOf(email), role: "principal" as const, addedBy: null, createdAt: null })),
+    ...members.map((m) => ({ email: m.email, name: nameOf(m.email), role: "admin" as const, addedBy: m.addedBy, createdAt: m.createdAt.toISOString() })),
+  ];
+}
+export type TeamMember = Awaited<ReturnType<typeof adminTeam>>[number];

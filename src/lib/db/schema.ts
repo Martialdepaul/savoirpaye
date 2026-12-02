@@ -201,3 +201,10 @@ export const platformSetting = pgTable("platform_setting", {
   value: jsonb("value").notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+/** Admins nommés par un admin principal depuis Admin › Équipe (les admins principaux sont dans ADMIN_EMAILS) */
+export const adminMember = pgTable("admin_member", {
+  email: text("email").primaryKey(),
+  addedBy: text("added_by").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});

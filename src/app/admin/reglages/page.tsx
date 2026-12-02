@@ -1,9 +1,12 @@
+import { notFound } from "next/navigation";
+import { requirePrincipal } from "@/lib/admin";
 import { getSettings } from "@/lib/settings-server";
 import SettingsForm from "@/components/admin/SettingsForm";
 
 export const metadata = { title: "Réglages" };
 
 export default async function Page() {
+  if (!(await requirePrincipal())) notFound();
   const settings = await getSettings();
   return (
     <div className="space-y-5">

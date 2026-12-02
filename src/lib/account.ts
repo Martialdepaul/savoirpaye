@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { auth } from "./auth";
 import { db } from "./db";
 import { shop, type Payout } from "./db/schema";
-import { isAdminEmail } from "./admin";
+import { adminRole } from "./admin";
 import { effectivePlan } from "./plans";
 import { getSettings } from "./settings-server";
 import type { PlatformSettings } from "./settings";
@@ -52,7 +52,7 @@ export async function getAccount(): Promise<Account | null> {
   return {
     user: { id: u.id, name: u.name, email: u.email, image: u.image ?? null, phone: (u.phone as string | null | undefined) ?? null, emailVerified: u.emailVerified },
     shop: await getShopByUser(u.id),
-    isAdmin: isAdminEmail(u.email),
+    isAdmin: !!(await adminRole(u.email)),
     settings: await getSettings(),
   };
 }

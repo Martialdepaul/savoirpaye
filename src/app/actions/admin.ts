@@ -5,16 +5,17 @@
 import { and, count, eq } from "drizzle-orm";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
-import { account, adminLog, orders, product, session, shop, user, withdrawal } from "@/lib/db/schema";
-import { isAdminEmail, requireAdmin } from "@/lib/admin";
+import { account, adminLog, adminMember, orders, product, session, shop, user, withdrawal } from "@/lib/db/schema";
+import { adminRole, isPrincipalEmail, requireAdmin, requirePrincipal } from "@/lib/admin";
 import { normalizeSettings, type PlatformSettings } from "@/lib/settings";
 import { getSettings, saveSettings, SETTINGS_TAG } from "@/lib/settings-server";
 import { productUrl, type ProductType } from "@/lib/catalog";
-import { orderPaidEmail, orderReceivedEmail, sendEmail, withdrawalEmail } from "@/lib/email";
+import { adminInviteEmail, orderPaidEmail, orderReceivedEmail, sendEmail, withdrawalEmail } from "@/lib/email";
 import { orderInfo } from "@/lib/store";
 
 type Result = { ok: true } | { ok: false; error: string };
 const DENIED: Result = { ok: false, error: "Accès réservé aux administrateurs." };
+const PRINCIPAL_ONLY: Result = { ok: false, error: "Action réservée à l'admin principal." };
 const PLANS = new Set(["Starter", "Pro", "Business"]);
 
 async function log(adminEmail: string, action: string, target: string) {
@@ -54,6 +55,8 @@ export async function adminSetBanned(userId: string, banned: boolean, reason = "
   const admin = await requireAdmin();
   if (!admin) return DENIED;
   if (userId === admin.user.id) return { ok: false, error: "Vous ne pouvez pas suspendre votre propre compte." };
+  const [target] = await db.select({ email: user.email }).from(user).where(eq(user.id, userId)).limit(1);
+  if (banned && (await adminRole(target?.email))) return { ok: false, error: "Ce compte est administrateur : retirez-le d'abord de l'équipe." };
   const [u] = await db.update(user).set({ banned, banReason: banned ? reason.trim().slice(0, 300) || null : null }).where(eq(user.id, userId)).returning({ email: user.email });
   if (!u) return { ok: false, error: "Utilisateur introuvable." };
   if (banned) {
@@ -80,7 +83,7 @@ export async function adminDeleteUser(userId: string): Promise<Result & { anonym
   if (userId === admin.user.id) return { ok: false, error: "Vous ne pouvez pas supprimer votre propre compte ici." };
   const [u] = await db.select({ email: user.email }).from(user).where(eq(user.id, userId)).limit(1);
   if (!u) return { ok: false, error: "Utilisateur introuvable." };
-  if (isAdminEmail(u.email)) return { ok: false, error: "Retirez d'abord cette adresse de ADMIN_EMAILS." };
+  if (await adminRole(u.email)) return { ok: false, error: "Ce compte est administrateur : retirez-le d'abord de l'équipe." };
   const [s] = await db.select({ id: shop.id, slug: shop.slug }).from(shop).where(eq(shop.userId, userId)).limit(1);
   const [{ n }] = s ? await db.select({ n: count() }).from(orders).where(eq(orders.shopId, s.id)) : [{ n: 0 }];
 
@@ -109,8 +112,8 @@ export async function adminDeleteUser(userId: string): Promise<Result & { anonym
 
 /** Réglages de la plateforme : prix, commissions et limites des offres */
 export async function adminSaveSettings(input: PlatformSettings): Promise<Result> {
-  const admin = await requireAdmin();
-  if (!admin) return DENIED;
+  const admin = await requirePrincipal();
+  if (!admin) return PRINCIPAL_ONLY;
   const value = normalizeSettings(input);
   const before = await getSettings();
   await saveSettings(value);
@@ -181,5 +184,39 @@ export async function adminSetWithdrawalStatus(id: string, status: "Traité" | "
   await sendEmail({ to: r.email, ...withdrawalEmail({ name: r.name, amount: r.w.amount, fee: r.w.fee, method: r.w.method, number: r.w.number, paid: status === "Traité" }) });
   await log(admin.user.email, status === "Traité" ? `Retrait envoyé (${r.w.amount - r.w.fee} FCFA)` : `Retrait refusé (${r.w.amount} FCFA)`, `Boutique ${r.shopName}`);
   done();
+  return { ok: true };
+}
+
+/* ---------- Équipe (admin principal uniquement) ---------- */
+
+/** Nomme une personne administrateur à partir de son adresse e-mail (compte existant ou futur) */
+export async function adminAddMember(rawEmail: string): Promise<Result> {
+  const admin = await requirePrincipal();
+  if (!admin) return PRINCIPAL_ONLY;
+  const email = rawEmail.trim().toLowerCase().slice(0, 120);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "Adresse e-mail invalide." };
+  if (isPrincipalEmail(email)) return { ok: false, error: "Cette personne est déjà admin principal." };
+  const [exists] = await db.select({ email: adminMember.email }).from(adminMember).where(eq(adminMember.email, email)).limit(1);
+  if (exists) return { ok: false, error: "Cette personne fait déjà partie de l'équipe." };
+  const [u] = await db.select({ name: user.name, banned: user.banned }).from(user).where(eq(user.email, email)).limit(1);
+  if (u?.banned) return { ok: false, error: "Ce compte est suspendu. Rétablissez-le d'abord." };
+  await db.insert(adminMember).values({ email, addedBy: admin.user.email });
+  await sendEmail({ to: email, ...adminInviteEmail({ name: u?.name ?? "", by: admin.user.name, hasAccount: !!u }) });
+  await log(admin.user.email, "Admin ajouté à l'équipe", email);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
+}
+
+/** Retire un admin de l'équipe : il perd l'accès immédiatement (son compte vendeur reste intact) */
+export async function adminRemoveMember(rawEmail: string): Promise<Result> {
+  const admin = await requirePrincipal();
+  if (!admin) return PRINCIPAL_ONLY;
+  const email = rawEmail.trim().toLowerCase();
+  const [m] = await db.delete(adminMember).where(eq(adminMember.email, email)).returning({ email: adminMember.email });
+  if (!m) return { ok: false, error: "Cette personne ne fait pas partie de l'équipe." };
+  await log(admin.user.email, "Admin retiré de l'équipe", email);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/dashboard", "layout");
   return { ok: true };
 }

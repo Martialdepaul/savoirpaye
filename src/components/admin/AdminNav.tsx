@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Banknote, History, LayoutDashboard, Package, Settings, ShoppingBag, Users } from "lucide-react";
+import { ArrowLeft, Banknote, History, LayoutDashboard, Package, Settings, ShieldCheck, ShoppingBag, Users } from "lucide-react";
 
 const items = [
   { label: "Vue d'ensemble", href: "/admin", icon: LayoutDashboard },
@@ -11,15 +11,16 @@ const items = [
   { label: "Commandes", href: "/admin/commandes", icon: ShoppingBag },
   { label: "Retraits", href: "/admin/retraits", icon: Banknote },
   { label: "Journal", href: "/admin/journal", icon: History },
-  { label: "Réglages", href: "/admin/reglages", icon: Settings },
+  { label: "Équipe", href: "/admin/equipe", icon: ShieldCheck, principal: true },
+  { label: "Réglages", href: "/admin/reglages", icon: Settings, principal: true },
 ];
 
-export default function AdminNav({ pendingWithdrawals }: { pendingWithdrawals: number }) {
+export default function AdminNav({ pendingWithdrawals, principal }: { pendingWithdrawals: number; principal: boolean }) {
   const path = usePathname();
   return (
     <div className="flex items-center gap-2">
       <nav aria-label="Administration" className="-mx-4 flex min-w-0 flex-1 gap-1 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-        {items.map((i) => {
+        {items.filter((i) => principal || !("principal" in i)).map((i) => {
           const active = i.href === "/admin" ? path === "/admin" : path.startsWith(i.href);
           return (
             <Link

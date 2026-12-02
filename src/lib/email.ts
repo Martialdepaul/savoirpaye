@@ -256,3 +256,24 @@ export const withdrawalEmail = (w: { name: string; amount: number; fee: number; 
     ? `Bonjour ${w.name},\n\nNous avons envoyé ${money(w.amount - w.fee)} sur votre compte ${w.method} (${w.number}).`
     : `Bonjour ${w.name},\n\nVotre demande de retrait de ${money(w.amount)} n'a pas pu être traitée. Le montant est de nouveau disponible dans votre portefeuille.`,
 });
+
+/** Nouvel administrateur nommé depuis Admin › Équipe */
+export const adminInviteEmail = (a: { name: string; by: string; hasAccount: boolean }) => {
+  const url = a.hasAccount ? `${base()}/admin` : `${base()}/inscription?suite=/admin`;
+  return {
+    subject: `Vous êtes administrateur de ${site.name}`,
+    html: layout({
+      title: "Bienvenue dans l'équipe d'administration",
+      intro: [
+        `Bonjour${a.name ? ` ${firstName(a.name)}` : ""},`,
+        `${esc(a.by)} vous a nommé administrateur de ${site.name}. Vous pouvez gérer les vendeurs, les produits, les commandes et les retraits.`,
+        a.hasAccount
+          ? "Connectez-vous avec cette adresse e-mail, puis ouvrez l'espace d'administration."
+          : "Créez d'abord votre compte avec cette même adresse e-mail : l'espace d'administration sera ensuite accessible.",
+      ],
+      cta: { label: a.hasAccount ? "Ouvrir l'administration" : "Créer mon compte", url },
+      outro: ["Vous n'attendiez pas cet e-mail ? Ignorez-le et prévenez l'équipe."],
+    }),
+    text: `${a.by} vous a nommé administrateur de ${site.name}. ${a.hasAccount ? "Connectez-vous" : "Créez votre compte avec cette adresse"} : ${url}`,
+  };
+};
