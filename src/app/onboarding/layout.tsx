@@ -11,5 +11,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   if (!account) redirect("/connexion?suite=/onboarding");
   // Boutique déjà configurée : rien à refaire ici (modifications dans Paramètres)
   if (account.shop) redirect("/dashboard");
+  // Admin sans boutique (ex. première connexion Google) : directement à l'administration
+  if (account.isAdmin) redirect("/admin");
   return <AccountProvider value={account}>{children}</AccountProvider>;
 }
