@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Banknote, History, LayoutDashboard, Package, Settings, ShieldCheck, ShoppingBag, Users } from "lucide-react";
+import { ArrowLeft, Banknote, KeyRound, History, LayoutDashboard, Package, Settings, ShieldCheck, ShoppingBag, Users } from "lucide-react";
 
 const items = [
   { label: "Vue d'ensemble", href: "/admin", icon: LayoutDashboard },
@@ -43,8 +43,13 @@ export default function AdminNav({ pendingWithdrawals, principal }: { pendingWit
 
 export function BackToDashboard() {
   return (
+    <div className="flex items-center gap-1">
+    <Link href="/dashboard/parametres?onglet=securite" className="inline-flex min-h-11 items-center gap-1.5 rounded-btn px-2 text-sm font-semibold text-ink-2 hover:text-ink" aria-label="Mon mot de passe">
+      <KeyRound size={16} /> <span className="hidden sm:inline">Mot de passe</span>
+    </Link>
     <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-1.5 rounded-btn px-2 text-sm font-semibold text-ink-2 hover:text-ink">
       <ArrowLeft size={16} /> <span className="hidden sm:inline">Mon tableau de bord</span>
     </Link>
+    </div>
   );
 }
