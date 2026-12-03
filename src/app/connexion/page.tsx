@@ -64,7 +64,10 @@ export default function LoginPage() {
     <AuthLayout
       title={adminEntry ? "Espace administration" : "Bon retour parmi nous"}
       subtitle={adminEntry ? "Connectez-vous avec l'adresse e-mail enregistrée comme admin." : "Connectez-vous pour gérer votre boutique et suivre vos ventes."}
-      footer={<>Pas encore de compte ? <Link href={adminEntry ? "/inscription?suite=/admin" : "/inscription"} className="inline-block py-3 font-semibold text-primary hover:underline">Créer un compte gratuit</Link></>}
+      // Espace administration : pas d'inscription ici (les admins créent leur compte via le lien reçu par e-mail)
+      footer={adminEntry
+        ? <>Accès réservé à l'équipe Savoirpay. <Link href="/" className="inline-block py-3 font-semibold text-primary hover:underline">Retour au site</Link></>
+        : <>Pas encore de compte ? <Link href="/inscription" className="inline-block py-3 font-semibold text-primary hover:underline">Créer un compte gratuit</Link></>}
     >
       {/* Espace administration : connexion par e-mail et mot de passe uniquement */}
       {!adminEntry && (
