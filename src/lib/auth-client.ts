@@ -25,7 +25,7 @@ export function useRedirectIfSignedIn(target: () => string) {
 export function authErrorMessage(error: { code?: string; message?: string; status?: number } | null | undefined) {
   switch (error?.code) {
     case "INVALID_EMAIL_OR_PASSWORD":
-      return "E-mail ou mot de passe incorrect.";
+      return "E-mail ou mot de passe incorrect. Si vous avez créé votre compte avec Google, utilisez « Continuer avec Google ».";
     case "ACCOUNT_SUSPENDED":
       return "Ce compte a été suspendu. Contactez le support Savoirpay.";
     case "USER_ALREADY_EXISTS":
