@@ -53,7 +53,8 @@ export default function LoginPage() {
     const { error } = await authClient.signIn.email({ email: email.trim(), password, rememberMe: remember });
     if (error) {
       setLoading(false);
-      return setFormError(authErrorMessage(error));
+      // Sans bouton Google sur l'espace admin : message simple, sans renvoi vers Google
+      return setFormError(adminEntry && error.code === "INVALID_EMAIL_OR_PASSWORD" ? "E-mail ou mot de passe incorrect." : authErrorMessage(error));
     }
     router.push(nextPath());
     router.refresh();
@@ -65,8 +66,13 @@ export default function LoginPage() {
       subtitle={adminEntry ? "Connectez-vous avec l'adresse e-mail enregistrée comme admin." : "Connectez-vous pour gérer votre boutique et suivre vos ventes."}
       footer={<>Pas encore de compte ? <Link href={adminEntry ? "/inscription?suite=/admin" : "/inscription"} className="inline-block py-3 font-semibold text-primary hover:underline">Créer un compte gratuit</Link></>}
     >
-      <GoogleButton loading={google} disabled={loading} onClick={withGoogle} />
-      <Divider>ou avec votre e-mail</Divider>
+      {/* Espace administration : connexion par e-mail et mot de passe uniquement */}
+      {!adminEntry && (
+        <>
+          <GoogleButton loading={google} disabled={loading} onClick={withGoogle} />
+          <Divider>ou avec votre e-mail</Divider>
+        </>
+      )}
       <form onSubmit={submit} noValidate className="space-y-5">
         <FormError>{formError}</FormError>
         <Field id="login-id" label="Adresse e-mail" error={errors.email}>

@@ -19,7 +19,10 @@ export default function SignupPage() {
   const router = useRouter();
   // Lu côté client pour que le formulaire soit rendu dès le HTML initial
   const [offer, setOffer] = useState<string | undefined>();
+  // Création du compte d'un admin (depuis l'Espace administration) : e-mail et mot de passe uniquement
+  const [adminEntry, setAdminEntry] = useState(false);
   useEffect(() => {
+    setAdminEntry(nextPath().startsWith("/admin"));
     setOffer(offers[new URLSearchParams(window.location.search).get("offre") ?? ""]);
     setFormError(googleErrorFromUrl());
   }, []);
@@ -86,18 +89,22 @@ export default function SignupPage() {
 
   return (
     <AuthLayout
-      title="Créez votre compte"
-      subtitle="Gratuit, sans carte bancaire. Votre boutique est prête en 2 minutes."
-      footer={<>Déjà un compte ? <Link href="/connexion" className="inline-block py-3 font-semibold text-primary hover:underline">Se connecter</Link></>}
+      title={adminEntry ? "Créer votre compte admin" : "Créez votre compte"}
+      subtitle={adminEntry ? "Utilisez l'adresse e-mail enregistrée comme admin et choisissez votre mot de passe." : "Gratuit, sans carte bancaire. Votre boutique est prête en 2 minutes."}
+      footer={<>Déjà un compte ? <Link href={adminEntry ? "/connexion?suite=/admin" : "/connexion"} className="inline-block py-3 font-semibold text-primary hover:underline">Se connecter</Link></>}
     >
       {offer && (
         <p className="mb-6 inline-flex items-center gap-2 rounded-full bg-gold-light px-3.5 py-2 text-sm font-semibold text-gold-ink">
           <Sparkles size={15} /> Offre {offer} sélectionnée
         </p>
       )}
-      <GoogleButton loading={google} disabled={loading} onClick={withGoogle}>S'inscrire avec Google</GoogleButton>
-      <p className="mt-2 text-center text-xs text-ink-2">En continuant avec Google, vous acceptez les <Link href="/cgu" className="underline hover:text-ink">CGU</Link> et la <Link href="/confidentialite" className="underline hover:text-ink">politique de confidentialité</Link>.</p>
-      <Divider>ou avec votre e-mail</Divider>
+      {!adminEntry && (
+        <>
+          <GoogleButton loading={google} disabled={loading} onClick={withGoogle}>S'inscrire avec Google</GoogleButton>
+          <p className="mt-2 text-center text-xs text-ink-2">En continuant avec Google, vous acceptez les <Link href="/cgu" className="underline hover:text-ink">CGU</Link> et la <Link href="/confidentialite" className="underline hover:text-ink">politique de confidentialité</Link>.</p>
+          <Divider>ou avec votre e-mail</Divider>
+        </>
+      )}
       <form onSubmit={submit} noValidate className="space-y-5">
         <div id="signup-error"><FormError>{formError}</FormError></div>
         <Field id="name" label="Nom complet" error={errors.name}>
