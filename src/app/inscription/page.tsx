@@ -45,7 +45,7 @@ export default function SignupPage() {
     const er: Errors = {};
     if (f.name.trim().length < 3) er.name = "Indiquez votre nom complet.";
     if (!isEmail(f.email)) er.email = "Saisissez une adresse e-mail valide.";
-    if (!isPhone(f.phone)) er.phone = "Saisissez un numéro de téléphone valide.";
+    if (!adminEntry && !isPhone(f.phone)) er.phone = "Saisissez un numéro de téléphone valide.";
     if (!passwordOk(f.password)) er.password = "Le mot de passe ne respecte pas encore toutes les règles.";
     if (!f.terms) er.terms = "Vous devez accepter les conditions pour créer un compte.";
     setErrors(er);
@@ -58,9 +58,9 @@ export default function SignupPage() {
       name: f.name.trim(),
       email: f.email.trim().toLowerCase(),
       password: f.password,
-      phone: `${dial ?? ""} ${f.phone.trim()}`.trim(),
-      country: f.country,
-      callbackURL: "/dashboard",
+      // Compte admin : ni téléphone ni pays (pas de ventes ni de retraits)
+      ...(adminEntry ? {} : { phone: `${dial ?? ""} ${f.phone.trim()}`.trim(), country: f.country }),
+      callbackURL: adminEntry ? "/admin" : "/dashboard",
     });
     if (error) {
       submitting.current = false;
@@ -115,7 +115,7 @@ export default function SignupPage() {
           <input id="email" type="email" autoComplete="email" inputMode="email" value={f.email} onChange={(e) => set("email", e.target.value)} placeholder="vous@exemple.com"
             aria-invalid={!!errors.email} aria-describedby={errors.email ? "email-error" : undefined} className={inputCls(!!errors.email)} />
         </Field>
-        <Field id="phone" label="Numéro WhatsApp" error={errors.phone} hint={<p className="mt-1.5 text-xs text-ink-2">Pour recevoir vos notifications de vente et retirer vos gains.</p>}>
+        {!adminEntry && <Field id="phone" label="Numéro WhatsApp" error={errors.phone} hint={<p className="mt-1.5 text-xs text-ink-2">Pour recevoir vos notifications de vente et retirer vos gains.</p>}>
           <div className="flex gap-2">
             <label htmlFor="country" className="sr-only">Indicatif du pays</label>
             <select id="country" value={f.country} onChange={(e) => set("country", e.target.value)} aria-label="Pays" className={`${inputCls().replace("w-full", "")} w-32 shrink-0 pl-3 pr-8`}>
@@ -124,7 +124,7 @@ export default function SignupPage() {
             <input id="phone" type="tel" autoComplete="tel-national" inputMode="tel" value={f.phone} onChange={(e) => set("phone", e.target.value)} placeholder="77 123 45 67"
               aria-label={`Numéro de téléphone (${dial})`} aria-invalid={!!errors.phone} className={`${inputCls(!!errors.phone)} min-w-0`} />
           </div>
-        </Field>
+        </Field>}
         <Field id="password" label="Mot de passe" error={errors.password}>
           <PasswordInput id="password" autoComplete="new-password" value={f.password} onChange={(e) => set("password", e.target.value)} invalid={!!errors.password} />
           <PasswordStrength value={f.password} />

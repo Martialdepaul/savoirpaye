@@ -31,12 +31,22 @@ export async function adminRole(email?: string | null): Promise<AdminRole | null
   }
 }
 
-/** Session et rôle de l'administrateur connecté, ou null (non connecté ou pas administrateur) */
-export async function requireAdmin() {
+/** Session et rôle de l'utilisateur connecté, même si son adresse n'est pas encore vérifiée */
+export async function adminSession() {
   const session = await auth.api.getSession({ headers: await headers(), query: { disableCookieCache: true } });
   if (!session) return null;
   const role = await adminRole(session.user.email);
-  return role ? { ...session, role } : null;
+  return role ? { ...session, role, verified: !!session.user.emailVerified } : null;
+}
+
+/**
+ * Session et rôle de l'administrateur connecté, ou null.
+ * L'adresse doit être vérifiée : sinon, n'importe qui pourrait créer un compte avec l'adresse
+ * d'un admin avant lui et obtenir ses droits.
+ */
+export async function requireAdmin() {
+  const a = await adminSession();
+  return a?.verified ? a : null;
 }
 
 /** Comme requireAdmin, mais réservé aux admins principaux */

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Banknote, KeyRound, History, LayoutDashboard, Package, Settings, ShieldCheck, ShoppingBag, Users } from "lucide-react";
+import { Banknote, History, LayoutDashboard, Package, Settings, ShieldCheck, ShoppingBag, Store, UserRound, Users } from "lucide-react";
 
 const items = [
   { label: "Vue d'ensemble", href: "/admin", icon: LayoutDashboard },
@@ -41,15 +41,20 @@ export default function AdminNav({ pendingWithdrawals, principal }: { pendingWit
   );
 }
 
-export function BackToDashboard() {
+/** Liens de l'en-tête : compte de l'admin, et sa boutique seulement s'il est aussi vendeur */
+export function AdminHeaderLinks({ hasShop }: { hasShop: boolean }) {
+  const path = usePathname();
+  const link = "inline-flex min-h-11 items-center gap-1.5 rounded-btn px-2 text-sm font-semibold hover:text-ink";
   return (
     <div className="flex items-center gap-1">
-    <Link href="/dashboard/parametres?onglet=securite" className="inline-flex min-h-11 items-center gap-1.5 rounded-btn px-2 text-sm font-semibold text-ink-2 hover:text-ink" aria-label="Mon mot de passe">
-      <KeyRound size={16} /> <span className="hidden sm:inline">Mot de passe</span>
-    </Link>
-    <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-1.5 rounded-btn px-2 text-sm font-semibold text-ink-2 hover:text-ink">
-      <ArrowLeft size={16} /> <span className="hidden sm:inline">Mon tableau de bord</span>
-    </Link>
+      {hasShop && (
+        <Link href="/dashboard" className={`${link} text-ink-2`}>
+          <Store size={16} /> <span className="hidden sm:inline">Ma boutique</span>
+        </Link>
+      )}
+      <Link href="/admin/compte" aria-current={path === "/admin/compte" ? "page" : undefined} className={`${link} ${path === "/admin/compte" ? "text-primary" : "text-ink-2"}`}>
+        <UserRound size={16} /> <span className="hidden sm:inline">Mon compte</span>
+      </Link>
     </div>
   );
 }
