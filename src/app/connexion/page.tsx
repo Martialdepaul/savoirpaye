@@ -16,8 +16,13 @@ export default function LoginPage() {
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
   const [google, setGoogle] = useState(false);
+  // Entrée de l'administration : /admin renvoie ici avec ?suite=/admin
+  const [adminEntry, setAdminEntry] = useState(false);
 
-  useEffect(() => setFormError(googleErrorFromUrl()), []);
+  useEffect(() => {
+    setFormError(googleErrorFromUrl());
+    setAdminEntry(nextPath().startsWith("/admin"));
+  }, []);
   useRedirectIfSignedIn(() => nextPath());
 
   const withGoogle = async () => {
@@ -26,7 +31,7 @@ export default function LoginPage() {
     const { error } = await authClient.signIn.social({
       provider: "google",
       callbackURL: nextPath(),
-      newUserCallbackURL: "/onboarding",
+      newUserCallbackURL: nextPath().startsWith("/admin") ? nextPath() : "/onboarding",
       errorCallbackURL: "/connexion",
     });
     if (error) {
@@ -56,9 +61,9 @@ export default function LoginPage() {
 
   return (
     <AuthLayout
-      title="Bon retour parmi nous"
-      subtitle="Connectez-vous pour gérer votre boutique et suivre vos ventes."
-      footer={<>Pas encore de compte ? <Link href="/inscription" className="inline-block py-3 font-semibold text-primary hover:underline">Créer un compte gratuit</Link></>}
+      title={adminEntry ? "Espace administration" : "Bon retour parmi nous"}
+      subtitle={adminEntry ? "Connectez-vous avec l'adresse e-mail enregistrée comme admin." : "Connectez-vous pour gérer votre boutique et suivre vos ventes."}
+      footer={<>Pas encore de compte ? <Link href={adminEntry ? "/inscription?suite=/admin" : "/inscription"} className="inline-block py-3 font-semibold text-primary hover:underline">Créer un compte gratuit</Link></>}
     >
       <GoogleButton loading={google} disabled={loading} onClick={withGoogle} />
       <Divider>ou avec votre e-mail</Divider>
