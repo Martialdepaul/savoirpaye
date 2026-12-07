@@ -1,12 +1,15 @@
 import { notFound } from "next/navigation";
-import { requirePrincipal } from "@/lib/admin";
+import { requireAdmin } from "@/lib/admin";
+import PrincipalOnly from "@/components/admin/PrincipalOnly";
 import { getSettings } from "@/lib/settings-server";
 import SettingsForm from "@/components/admin/SettingsForm";
 
 export const metadata = { title: "Réglages" };
 
 export default async function Page() {
-  if (!(await requirePrincipal())) notFound();
+  const me = await requireAdmin();
+  if (!me) notFound();
+  if (me.role !== "principal") return <PrincipalOnly page="Réglages" email={me.user.email} />;
   const settings = await getSettings();
   return (
     <div className="space-y-5">
