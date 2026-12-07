@@ -19,7 +19,8 @@ export default function AdminNav({ pendingWithdrawals, principal }: { pendingWit
   const path = usePathname();
   return (
     <div className="flex items-center gap-2">
-      <nav aria-label="Administration" className="-mx-4 flex min-w-0 flex-1 gap-1 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+      {/* Onglets sur plusieurs lignes si besoin : tous visibles sur mobile, sans défilement caché */}
+      <nav aria-label="Administration" className="flex min-w-0 flex-1 flex-wrap gap-1 pb-1">
         {items.filter((i) => principal || !("principal" in i)).map((i) => {
           const active = i.href === "/admin" ? path === "/admin" : path.startsWith(i.href);
           return (
